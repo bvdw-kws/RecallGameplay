@@ -10,7 +10,7 @@
 
 #include "RecallGridCursorActorInterface.generated.h"
 
-struct FGameplayTagContainer;
+struct FGameplayTag;
 
 UINTERFACE(MinimalAPI, Blueprintable)
 class URecallGridCursorActorInterface : public UInterface
@@ -24,5 +24,5 @@ class RECALLGRIDSELECTION_API IRecallGridCursorActorInterface
 
 public:
 	UFUNCTION(BlueprintImplementableEvent, Category="Grid Cursor")
-	void SetOwnerFaction(const FGameplayTagContainer& Factions);
+	void SetOwnerFaction(const FGameplayTag& Faction);
 };

@@ -479,6 +479,20 @@ static FVector GetGridCursorPosition(FMassExecutionContext& Context,
 	return CursorWorldPosition;
 }
 
+static FGameplayTag GetFactionTag(const TConstArrayView<FRecallGameplayTagFragment>& GameplayTagList,
+	const int32 EntityIndex)
+{
+	if (!GameplayTagList.IsValidIndex(EntityIndex))
+	{
+		return FGameplayTag::EmptyTag;
+	}
+
+	const FRecallGameplayTagFragment& GameplayTagFragment = GameplayTagList[EntityIndex];
+
+	// First returns an empty tag if there are no factions
+	return Recall::GameplayTag::Utils::GetFactionTags(GameplayTagFragment.GameplayTagCountMap).First();
+}
+
 void URecallGridCursorRepresentationProcessor::Execute(FMassEntityManager& EntityManager,
 	FMassExecutionContext& Context)
 {
@@ -510,14 +524,11 @@ void URecallGridCursorRepresentationProcessor::Execute(FMassEntityManager& Entit
 			// Set owner faction on cursor actor if interface is implemented
 			if (CursorActor->GetClass()->ImplementsInterface(URecallGridCursorActorInterface::StaticClass()))
 			{
-				FGameplayTagContainer Factions;
-				if (GameplayTagList.IsValidIndex(EntityIndex))
+				const FGameplayTag FactionTag = GetFactionTag(GameplayTagList, EntityIndex);
+				if (FactionTag.IsValid())
 				{
-					const FRecallGameplayTagFragment& GameplayTagFragment = GameplayTagList[EntityIndex];
-					Factions = Recall::GameplayTag::Utils::GetFactionTags(GameplayTagFragment.GameplayTagCountMap);
+					IRecallGridCursorActorInterface::Execute_SetOwnerFaction(CursorActor.Get(), FactionTag);
 				}
-				
-				IRecallGridCursorActorInterface::Execute_SetOwnerFaction(CursorActor.Get(), Factions);
 			}
 
 			const FVector GridCursorPosition = GetGridCursorPosition(Context, CursorOwnerFragment);
