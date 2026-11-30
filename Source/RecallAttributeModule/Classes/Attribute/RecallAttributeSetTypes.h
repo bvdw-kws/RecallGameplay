@@ -6,8 +6,8 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
 #include "NativeGameplayTags.h"
+#include "Templates/SubclassOf.h"
 
 #include "RecallAttributeSetTypes.generated.h"
 
@@ -17,7 +17,6 @@ RECALLATTRIBUTEMODULE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Attribute_Stamina);
 #define RECALL_ATTRIBUTE_MOD_HANDLE_NULL 0
 
 struct FRecallAttributeDefinition;
-struct FRecallAttributeSetDefinition;
 class URecallAttributeMod;
 class URecallAttributeSetAsset;
 
