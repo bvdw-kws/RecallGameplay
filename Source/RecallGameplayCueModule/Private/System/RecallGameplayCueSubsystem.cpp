@@ -101,7 +101,9 @@ void URecallGameplayCueSubsystem::Save(const FRecallSnapshotContext& Context, FI
 void URecallGameplayCueSubsystem::Restore(const FRecallSnapshotContext& Context, const FInstancedStruct& InSnapshot)
 {
 	FScopeLock Lock(&DataGuard);
-	
+
+	// Only the simulation state is restored. Like the actors, the cues that remained the same must be left untouched:
+	// the next reconcile compares the applied cues with this state and only updates the ones that have changed.
 	ActiveCueInstances.Reset();
 
 	if (const FRecallGameplayCueSnapshot* Snapshot = InSnapshot.GetPtr<FRecallGameplayCueSnapshot>())
@@ -116,12 +118,6 @@ void URecallGameplayCueSubsystem::Restore(const FRecallSnapshotContext& Context,
 			}
 		}
 	}
-}
-
-void URecallGameplayCueSubsystem::PostRestore()
-{
-	FScopeLock Lock(&DataGuard);
-	bForceReconcile = true;
 }
 
 uint64 URecallGameplayCueSubsystem::AddCue(const FRecallActorHandle& TargetActorHandle,

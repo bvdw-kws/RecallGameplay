@@ -43,7 +43,6 @@ public:
 	virtual void Reset() override;
 	virtual void Save(const FRecallSnapshotContext& Context, FInstancedStruct& OutSnapshot) override;
 	virtual void Restore(const FRecallSnapshotContext& Context, const FInstancedStruct& InSnapshot) override;
-	virtual void PostRestore() override;
 
 private:
 	friend class URecallGameplayCueRepresentationProcessor;
