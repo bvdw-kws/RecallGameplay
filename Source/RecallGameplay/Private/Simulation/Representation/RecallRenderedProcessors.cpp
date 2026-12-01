@@ -16,18 +16,7 @@
 #include "Simulation/Transform/RecallTransformFragments.h"
 #include "System/Actor/RecallActorSubsystem.h"
 #include "System/Representation/RecallActorInterpolationSubsystem.h"
-
-namespace Recall::Gameplay::Private
-{
-	/** Render area of a player camera. */
-	struct FCameraRenderBox
-	{
-		FBox Box = FBox(ForceInit);
-
-		/** Bigger box used by entities already rendered, to avoid flickering at the border. */
-		FBox HysteresisBox = FBox(ForceInit);
-	};
-}
+#include "Utility/Representation/RecallRenderFilterUtils.h"
 
 //----------------------------------------------------------------------//
 // URecallRenderedTagProcessor
@@ -73,8 +62,6 @@ void URecallRenderedTagProcessor::Execute(FMassEntityManager& EntityManager, FMa
 {
 	QUICK_SCOPE_CYCLE_COUNTER(Recall_Rendered_Tag);
 
-	using namespace Recall::Gameplay::Private;
-
 	// Cameras of the controllers that are a view.
 	TSet<FMassEntityHandle> ViewCameraEntities;
 
@@ -93,14 +80,11 @@ void URecallRenderedTagProcessor::Execute(FMassEntityManager& EntityManager, FMa
 	});
 
 	// Collect the area rendered by each view camera.
-	TArray<FCameraRenderBox> RenderBoxes;
-	bool bRenderEverything = false;
+	FRecallCameraRenderFilter RenderFilter;
 
-	CameraQuery.ForEachEntityChunk(Context, [&ViewCameraEntities, &RenderBoxes, &bRenderEverything](FMassExecutionContext& Context)
+	CameraQuery.ForEachEntityChunk(Context, [&ViewCameraEntities, &RenderFilter](FMassExecutionContext& Context)
 	{
 		const FRecallPlayerCameraSharedFragment& CameraSharedFragment = Context.GetConstSharedFragment<FRecallPlayerCameraSharedFragment>();
-		const FRecallPlayerCameraSettings& Settings = CameraSharedFragment.Settings;
-
 		const TConstArrayView<FRecallTransformFragment> TransformList = Context.GetFragmentView<FRecallTransformFragment>();
 
 		for (int32 EntityIndex = 0; EntityIndex < Context.GetNumEntities(); EntityIndex++)
@@ -110,29 +94,16 @@ void URecallRenderedTagProcessor::Execute(FMassEntityManager& EntityManager, FMa
 				continue;
 			}
 
-			if (Settings.RenderFilter == ERecallCameraRenderFilter::Off)
-			{
-				bRenderEverything = true;
-				return;
-			}
-
 			const FRecallTransformFragment& TransformFragment = TransformList[EntityIndex];
-
-			const FVector Center = TransformFragment.Position;
-			const FVector Extent = Settings.RenderBoxExtent;
-			const FVector HysteresisExtent = Extent + FVector(Settings.RenderBoxHysteresis);
-
-			FCameraRenderBox& RenderBox = RenderBoxes.AddDefaulted_GetRef();
-			RenderBox.Box = FBox(Center - Extent, Center + Extent);
-			RenderBox.HysteresisBox = FBox(Center - HysteresisExtent, Center + HysteresisExtent);
+			RenderFilter.AddCamera(TransformFragment.Position, CameraSharedFragment.Settings);
 		}
 	});
 
 	// Without any view camera nothing is rendered, unless one of them is unfiltered (everything is rendered).
 
-	auto ProcessEntities = [&RenderBoxes, &bRenderEverything](FMassEntityQuery& Query, FMassExecutionContext& Context, const bool bCurrentlyRendered)
+	auto ProcessEntities = [&RenderFilter](FMassEntityQuery& Query, FMassExecutionContext& Context, const bool bCurrentlyRendered)
 	{
-		Query.ForEachEntityChunk(Context, [&RenderBoxes, bRenderEverything, bCurrentlyRendered](FMassExecutionContext& Context)
+		Query.ForEachEntityChunk(Context, [&RenderFilter, bCurrentlyRendered](FMassExecutionContext& Context)
 		{
 			const TConstArrayView<FRecallTransformFragment> TransformList = Context.GetFragmentView<FRecallTransformFragment>();
 			const TConstArrayView<FRecallActorRepresentationFragment> ActorList = Context.GetFragmentView<FRecallActorRepresentationFragment>();
@@ -140,27 +111,13 @@ void URecallRenderedTagProcessor::Execute(FMassEntityManager& EntityManager, FMa
 			for (int32 EntityIndex = 0; EntityIndex < Context.GetNumEntities(); EntityIndex++)
 			{
 				const FRecallActorRepresentationFragment& ActorFragment = ActorList[EntityIndex];
-
-				bool bShouldBeRendered = true;
+				const FRecallTransformFragment& TransformFragment = TransformList[EntityIndex];
 
 				// Attached actors would be left behind if we released the parent actor.
 				const bool bHasAttachments = !ActorFragment.AttachmentActorHandles.IsEmpty();
 
-				if (!bHasAttachments && !bRenderEverything)
-				{
-					const FRecallTransformFragment& TransformFragment = TransformList[EntityIndex];
-					const FVector& Position = TransformFragment.Position;
-
-					bShouldBeRendered = false;
-					for (const FCameraRenderBox& RenderBox : RenderBoxes)
-					{
-						if ((bCurrentlyRendered ? RenderBox.HysteresisBox : RenderBox.Box).IsInside(Position))
-						{
-							bShouldBeRendered = true;
-							break;
-						}
-					}
-				}
+				const bool bShouldBeRendered = bHasAttachments ||
+					RenderFilter.IsVisible(TransformFragment.Position, bCurrentlyRendered);
 
 				if (bShouldBeRendered == bCurrentlyRendered)
 				{

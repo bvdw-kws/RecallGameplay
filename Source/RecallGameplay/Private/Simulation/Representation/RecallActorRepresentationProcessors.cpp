@@ -8,12 +8,7 @@
 #include "RecallActorRepresentationProcessors.h"
 
 #include "Actor/RecallRepresentationActor.h"
-#include "Actor/RecallSkeletalMeshActorRepresentationInterface.h"
-#include "Animation/RecallAnimInstance.h"
-#include "Animation/SkeletalMeshActor.h"
-#include "Components/SkeletalMeshComponent.h"
 #include "MassExecutionContext.h"
-#include "Physics/RecallPhysicsObjects.h"
 #include "Simulation/Controller/RecallControllerFragments.h"
 #include "Simulation/Movement/RecallMovementFragments.h"
 #include "Simulation/Physics/RecallPhysicsBodyFragment.h"
@@ -24,7 +19,7 @@
 #include "System/Actor/RecallActorSubsystem.h"
 #include "System/Physics/RecallPhysicsSubsystem.h"
 #include "System/Representation/RecallActorInterpolationSubsystem.h"
-#include "Utility/Math/RecallMathUtils.h"
+#include "Utility/Representation/RecallActorRepresentationUtils.h"
 #include "Utility/Simulation/RecallSimulationUtils.h"
 
 //----------------------------------------------------------------------//
@@ -48,10 +43,7 @@ void URecallActorRepresentationInitializer::ConfigureQueries(const TSharedRef<FM
 {
 	EntityQuery.AddRequirement<FRecallActorRepresentationFragment>(EMassFragmentAccess::ReadWrite);
 	EntityQuery.AddTagRequirement<FRecallCullableActorRepresentationTag>(EMassFragmentPresence::All);
-	EntityQuery.AddConstSharedRequirement<FRecallSkeletalMeshActorRepresentationConstSharedFragment>(EMassFragmentPresence::Optional);
-	EntityQuery.AddConstSharedRequirement<FRecallStaticMeshActorRepresentationConstSharedFragment>(EMassFragmentPresence::Optional);
-	EntityQuery.AddConstSharedRequirement<FRecallActorRepresentationConstSharedFragment>(EMassFragmentPresence::Optional);
-	EntityQuery.AddConstSharedRequirement<FRecallDecalActorRepresentationConstSharedFragment>(EMassFragmentPresence::Optional);
+	Recall::Representation::Utils::AddActorDescRequirements(EntityQuery);
 	EntityQuery.AddSubsystemRequirement<URecallActorSubsystem>(EMassFragmentAccess::ReadWrite);
 }
 
@@ -61,10 +53,13 @@ void URecallActorRepresentationInitializer::Execute(FMassEntityManager& EntityMa
 	{
 		URecallActorSubsystem& ActorSystem = Context.GetMutableSubsystemChecked<URecallActorSubsystem>();
 
-		const FRecallSkeletalMeshActorRepresentationConstSharedFragment* SkeletalMeshSharedFragment = Context.GetConstSharedFragmentPtr<FRecallSkeletalMeshActorRepresentationConstSharedFragment>();
-		const FRecallStaticMeshActorRepresentationConstSharedFragment* StaticMeshSharedFragment = Context.GetConstSharedFragmentPtr<FRecallStaticMeshActorRepresentationConstSharedFragment>();
-		const FRecallActorRepresentationConstSharedFragment* ActorSharedFragment = Context.GetConstSharedFragmentPtr<FRecallActorRepresentationConstSharedFragment>();
-		const auto* DecalActorConstSharedFragment = Context.GetConstSharedFragmentPtr<FRecallDecalActorRepresentationConstSharedFragment>();
+		const FConstStructView DescView = Recall::Representation::Utils::GetActorDesc(Context);
+		if (!DescView.IsValid())
+		{
+			return;
+		}
+
+		const FInstancedStruct Desc(DescView);
 
 		const TArrayView<FRecallActorRepresentationFragment> ActorList = Context.GetMutableFragmentView<FRecallActorRepresentationFragment>();
 
@@ -76,22 +71,7 @@ void URecallActorRepresentationInitializer::Execute(FMassEntityManager& EntityMa
 				continue;
 			}
 
-			if (SkeletalMeshSharedFragment != nullptr)
-			{
-				ActorFragment.ActorHandle = ActorSystem.CreateActor(SkeletalMeshSharedFragment->Definition);
-			}
-			else if (StaticMeshSharedFragment != nullptr)
-			{
-				ActorFragment.ActorHandle = ActorSystem.CreateActor(StaticMeshSharedFragment->Definition);
-			}
-			else if (ActorSharedFragment != nullptr)
-			{
-				ActorFragment.ActorHandle = ActorSystem.CreateActor(ActorSharedFragment->Definition);
-			}
-			else if (DecalActorConstSharedFragment != nullptr)
-			{
-				ActorFragment.ActorHandle = ActorSystem.CreateActor(DecalActorConstSharedFragment->Desc);
-			}
+			ActorFragment.ActorHandle = ActorSystem.CreateActor(Desc);
 		}
 	});
 }
@@ -323,21 +303,6 @@ void URecallActorAnimationRepresentationProcessor::ConfigureQueries(const TShare
 	EntityQuery.AddSubsystemRequirement<URecallPhysicsSubsystem>(EMassFragmentAccess::ReadOnly);
 }
 
-static USkeletalMeshComponent* GetSkeletalMeshComponent(const AActor* Actor)
-{
-	if (const ASkeletalMeshActor* SkeletalMeshActor = Cast<ASkeletalMeshActor>(Actor))
-	{
-		return SkeletalMeshActor->GetSkeletalMeshComponent();
-	}
-
-	if (IsValid(Actor) && Actor->Implements<URecallSkeletalMeshActorRepresentationInterface>())
-	{
-		return IRecallSkeletalMeshActorRepresentationInterface::Execute_GetSkeletalMeshComponent(Actor);
-	}
-
-	return nullptr;
-}
-
 void URecallActorAnimationRepresentationProcessor::Execute(FMassEntityManager& EntityManager, FMassExecutionContext& Context)
 {
 	QUICK_SCOPE_CYCLE_COUNTER(Recall_Actor_AnimationRepresentation);
@@ -346,8 +311,6 @@ void URecallActorAnimationRepresentationProcessor::Execute(FMassEntityManager& E
 	{
 		const float DeltaTime = Recall::Simulation::Utils::GetDilatedFixedDeltaTime(Context.GetWorld());
 		const float DeltaFrame = Recall::Simulation::Utils::GetRepresentationDeltaFrame(Context.GetWorld());
-
-		const float AnimationDeltaTime = DeltaTime * DeltaFrame;
 
 		const URecallActorSubsystem& ActorSystem = Context.GetSubsystemChecked<URecallActorSubsystem>();
 		const URecallPhysicsSubsystem& PhysicsSystem = Context.GetSubsystemChecked<URecallPhysicsSubsystem>();
@@ -368,51 +331,14 @@ void URecallActorAnimationRepresentationProcessor::Execute(FMassEntityManager& E
 				continue;
 			}
 
-			USkeletalMeshComponent* Component = GetSkeletalMeshComponent(Actor.Get());
-			if (Component == nullptr)
-			{
-				continue;
-			}
+			FRecallActorAnimationContext AnimationContext;
+			AnimationContext.Movement = MovementList.IsValidIndex(EntityIndex) ? &MovementList[EntityIndex] : nullptr;
+			AnimationContext.Body = BodyList.IsValidIndex(EntityIndex) ? &BodyList[EntityIndex] : nullptr;
+			AnimationContext.Character = CharacterList.IsValidIndex(EntityIndex) ? &CharacterList[EntityIndex] : nullptr;
+			AnimationContext.Controller = ControllerList.IsValidIndex(EntityIndex) ? &ControllerList[EntityIndex] : nullptr;
 
-			URecallAnimInstance* AnimInstance = Cast<URecallAnimInstance>(Component->GetAnimInstance());
-			if (IsValid(AnimInstance))
-			{
-				if (MovementList.IsValidIndex(EntityIndex))
-				{
-					const FRecallMovementFragment& MovementFragment = MovementList[EntityIndex];
-					AnimInstance->MovementDirection = FVector2f(MovementFragment.MovementDirection.X, MovementFragment.MovementDirection.Y);
-				}
-
-				if (BodyList.IsValidIndex(EntityIndex))
-				{
-					const FRecallPhysicsBodyFragment& BodyFragment = BodyList[EntityIndex];
-					const FConstRecallPhysicsBodyView Body = PhysicsSystem.GetBody(BodyFragment.BodyHandle);
-					if (Body.IsValid())
-					{
-						AnimInstance->PhysicsVelocity = Recall::Math::Utils::UnitsPerFrameToPerSecond(
-							Body.GetLinearVelocity());
-					}
-				}
-
-				if (CharacterList.IsValidIndex(EntityIndex))
-				{
-					const FJPRPhysicsCharacterFragment& CharacterFragment = CharacterList[EntityIndex];
-					AnimInstance->bGrounded = CharacterFragment.bIsSupported;
-				}
-
-				if (ControllerList.IsValidIndex(EntityIndex))
-				{
-					const FRecallControllerFragment& ControllerFragment = ControllerList[EntityIndex];
-					AnimInstance->ControlRotation = ControllerFragment.ControlRotation;
-				}
-			}
-
-			// We don't want to actually set the delta time for the animation tick to 0 since it will cause a bug with anim notify states
-			// triggering their Begin event multiple times.
-			Component->SetExternalDeltaTime(AnimationDeltaTime > 0 ? AnimationDeltaTime : DeltaTime);
-
-			const bool StopAnimationTick = DeltaFrame <= 0; // || AnimationFragment.bPauseAnimation
-			Component->EnableExternalUpdate(!StopAnimationTick);
+			Recall::Representation::Utils::UpdateActorAnimation(
+				Actor.Get(), AnimationContext, PhysicsSystem, DeltaTime, DeltaFrame);
 		}
 	});
 }

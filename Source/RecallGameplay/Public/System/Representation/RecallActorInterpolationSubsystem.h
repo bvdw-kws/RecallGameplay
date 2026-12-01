@@ -36,6 +36,10 @@ public:
 	RECALLGAMEPLAY_API void InterpolateVector(const FRecallActorHandle& ActorHandle, const FName& Name, FVector& Value);
 	RECALLGAMEPLAY_API void InterpolateQuat(const FRecallActorHandle& ActorHandle, const FName& Name, FQuat& Value);
 	
+	/** Same interpolation using a cache owned by the caller, for actors that are not created by the simulation. */
+	RECALLGAMEPLAY_API void InterpolateVector(FRecallActorInterpolationCache& Cache, const FName& Name, FVector& Value) const;
+	RECALLGAMEPLAY_API void InterpolateQuat(FRecallActorInterpolationCache& Cache, const FName& Name, FQuat& Value) const;
+
 	RECALLGAMEPLAY_API void ClearInterpolationCache(const FRecallActorHandle& ActorHandle);
 	
 	void UpdateDeltaFrame(float DeltaTime);

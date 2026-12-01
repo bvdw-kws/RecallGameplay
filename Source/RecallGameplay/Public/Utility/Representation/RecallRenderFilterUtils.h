@@ -1,0 +1,36 @@
+// Copyright (C) 2024 Van de Walle Bastien
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+// http://www.apache.org/licenses/LICENSE-2.0
+
+#pragma once
+
+#include "CoreMinimal.h"
+
+struct FRecallPlayerCameraSettings;
+
+/**
+ * Filters positions using the render settings of the player cameras.
+ * Only depends on the data it is given, so it can be used by the simulation and by the representation.
+ * Without any camera nothing is visible, unless one of them is unfiltered (everything is visible).
+ */
+struct RECALLGAMEPLAY_API FRecallCameraRenderFilter
+{
+public:
+	void AddCamera(const FVector& CameraPosition, const FRecallPlayerCameraSettings& Settings);
+
+	/** @param bWasVisible Uses the bigger hysteresis box, to avoid flickering at the border. */
+	bool IsVisible(const FVector& Position, bool bWasVisible) const;
+
+private:
+	/** Render area of a player camera. */
+	struct FCameraRenderBox
+	{
+		FBox Box = FBox(ForceInit);
+		FBox HysteresisBox = FBox(ForceInit);
+	};
+
+	TArray<FCameraRenderBox> RenderBoxes;
+	bool bRenderEverything = false;
+};

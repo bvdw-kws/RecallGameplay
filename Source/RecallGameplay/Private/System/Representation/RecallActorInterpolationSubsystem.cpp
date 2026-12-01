@@ -56,6 +56,19 @@ void URecallActorInterpolationSubsystem::ReserInterpolationCache()
 
 void URecallActorInterpolationSubsystem::UpdateDeltaFrame(float DeltaTime)
 {
+	const URecallSimulationSettings* SimulationSettings = GetDefault<URecallSimulationSettings>();
+	if (!SimulationSettings->bEnableMovementInterpolation)
+	{
+		// Without any delta frame the values are not interpolated, but they are still cached.
+		// This way there is no jump or frame to catch up if the interpolation is enabled again.
+		LastDeltaFrame = 0.0f;
+		AccumulatedDeltaFrame = 0.0f;
+		SmoothedSpeedScale = 1.0f;
+		SpeedScale = 1.0f;
+		DeltaFrame = 0.0f;
+		return;
+	}
+
 	UpdateSmoothedSpeedScale(DeltaTime);
 
 	LastDeltaFrame = Recall::Simulation::Utils::GetRepresentationDeltaFrame(GetWorld());
@@ -82,8 +95,18 @@ void URecallActorInterpolationSubsystem::ClearInterpolationCache(const FRecallAc
 void URecallActorInterpolationSubsystem::InterpolateVector(const FRecallActorHandle& ActorHandle,
                                                              const FName& Name, FVector& Value)
 {
-	FRecallActorInterpolationCache& Cache = ActorInterpolationCache.FindOrAdd(ActorHandle);
+	InterpolateVector(ActorInterpolationCache.FindOrAdd(ActorHandle), Name, Value);
+}
 
+void URecallActorInterpolationSubsystem::InterpolateQuat(const FRecallActorHandle& ActorHandle, const FName& Name,
+	FQuat& Value)
+{
+	InterpolateQuat(ActorInterpolationCache.FindOrAdd(ActorHandle), Name, Value);
+}
+
+void URecallActorInterpolationSubsystem::InterpolateVector(FRecallActorInterpolationCache& Cache,
+	const FName& Name, FVector& Value) const
+{
 	if (!FMath::IsNearlyZero(DeltaFrame))
 	{
 		if (const FVector* PrevValue = Cache.VectorMap.Find(Name))
@@ -97,11 +120,9 @@ void URecallActorInterpolationSubsystem::InterpolateVector(const FRecallActorHan
 	Cache.VectorMap.Add(Name, Value);
 }
 
-void URecallActorInterpolationSubsystem::InterpolateQuat(const FRecallActorHandle& ActorHandle, const FName& Name,
-	FQuat& Value)
+void URecallActorInterpolationSubsystem::InterpolateQuat(FRecallActorInterpolationCache& Cache,
+	const FName& Name, FQuat& Value) const
 {
-	FRecallActorInterpolationCache& Cache = ActorInterpolationCache.FindOrAdd(ActorHandle);
-
 	if (!FMath::IsNearlyZero(DeltaFrame))
 	{
 		if (const FQuat* PrevValue = Cache.QuatMap.Find(Name))
