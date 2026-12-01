@@ -20,6 +20,7 @@ public class RecallGameplayCore : ModuleRules
 			"RecallCore",
 			"GameplayTags",
 			"MassCore",
+			"VariableCollectionModule",
 		});
 		
 		PrivateDependencyModuleNames.AddRange(new string[] {

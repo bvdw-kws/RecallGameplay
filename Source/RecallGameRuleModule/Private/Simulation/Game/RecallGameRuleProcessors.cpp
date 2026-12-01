@@ -61,9 +61,9 @@ void URecallGameRuleProcessor::Execute(FMassEntityManager& EntityManager, FMassE
 	URecallRepresentationEventSubsystem& RepresentationEventSystem = Context.GetMutableSubsystemChecked<URecallRepresentationEventSubsystem>();
 	
 	// Game timer
-	if (GameRuleSystem.IsInProgress() && GameRuleAsset->MatchDuration > 0.0f)
+	if (GameRuleSystem.IsInProgress() && GameRuleAsset->MatchDuration.GetValue() > 0.0f)
 	{
-		const double MatchRemainingTimeSeconds = (GameRuleAsset->PreMatchDuration + GameRuleAsset->MatchDuration) - TimeSeconds;
+		const double MatchRemainingTimeSeconds = (GameRuleAsset->PreMatchDuration + GameRuleAsset->MatchDuration.GetValue()) - TimeSeconds;
 		if (MatchRemainingTimeSeconds > 0.0f)
 		{
 			RepresentationEventSystem.PushObserverEvent<IRecallGameRuleReactInterface>([MatchRemainingTimeSeconds](auto& Observer)
@@ -122,7 +122,7 @@ void URecallGameRuleProcessor::Execute(FMassEntityManager& EntityManager, FMassE
 				IRecallGameRuleReactInterface::Execute_OnPreMatchTimerEnd(Observer.Object.Get());
 			});
 
-			if (GameRuleAsset->MatchDuration > 0.0f)
+			if (GameRuleAsset->MatchDuration.GetValue() > 0.0f)
 			{
 				RepresentationEventSystem.PushObserverEvent<IRecallGameRuleReactInterface>([](auto& Observer)
 				{

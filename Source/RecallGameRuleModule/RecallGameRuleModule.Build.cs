@@ -17,6 +17,7 @@ public class RecallGameRuleModule : ModuleRules
 		PublicDependencyModuleNames.AddRange(new string[] { 
 			"Engine",
 			"RecallCore", // For IRecallSimulationReactSystemInterface
+			"VariableCollectionModule",
 		});
 		PrivateDependencyModuleNames.AddRange(new string[] {
 			"Core",

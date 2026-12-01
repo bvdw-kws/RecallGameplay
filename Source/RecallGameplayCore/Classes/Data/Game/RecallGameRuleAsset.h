@@ -7,6 +7,7 @@
 #pragma once
 
 #include "Data/Game/RecallGameRuleBaseAsset.h"
+#include "Collection/VariableCollectionTypes.h"
 
 #include "RecallGameRuleAsset.generated.h"
 
@@ -51,7 +52,7 @@ public:
 	 * Timer until the match ends.
 	 */
 	UPROPERTY(EditAnywhere, Category=Game, meta=(Units=Seconds))
-	float MatchDuration = 0.0f;
+	FVariableCollectionFloat MatchDuration = 0.0f;
 
 	UPROPERTY(EditAnywhere, Category=Game)
 	FString MatchTimerRunOutReason = TEXT("Finish");

@@ -22,7 +22,7 @@ float GetMatchDuration(const UObject* WorldContextObject)
 	{
 		if (const URecallGameRuleAsset* GameRuleAsset = GameRuleSystem->GetGameRuleAsset<URecallGameRuleAsset>())
 		{
-			return GameRuleAsset->MatchDuration;
+			return GameRuleAsset->MatchDuration.GetValue();
 		}
 	}
 	return 0.0f;
