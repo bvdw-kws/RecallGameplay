@@ -82,8 +82,8 @@ protected:
 	int32 PrespawnedCellCount = 0;
 
 	/** Time spent each frame to update the cells after a resize. At least one cell is updated. */
-	UPROPERTY(EditAnywhere, Category=Grid, AdvancedDisplay, meta=(Units=Milliseconds, ClampMin=0.0))
-	float MaxFillTimeMs = 2.0f;
+	UPROPERTY(EditAnywhere, Category=Grid, AdvancedDisplay, meta=(Units=Milliseconds, ClampMin=0.0), DisplayName="Max Fill Time")
+	float MaxFillTimeMs = 100.0f;
 
 	/**
 	 * Cells of the grid, then of its border (see GetCellPositionWithBorder). During the game, the array never shrinks: the cells after the grid
