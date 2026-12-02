@@ -124,7 +124,8 @@ bool URecallGridSelectionSubsystem::RemoveGrid(const FName& GridName)
 	return GridMap.Remove(GridName) > 0;
 }
 
-bool URecallGridSelectionSubsystem::SetGridSize(int32 GridSizeX, int32 GridSizeY, const FName& GridName)
+bool URecallGridSelectionSubsystem::SetGridSize(int32 GridSizeX, int32 GridSizeY, const FName& GridName,
+	int32 BorderSize)
 {
 	if (!ensureMsgf(GridSizeX > 0 && GridSizeY > 0,
 		TEXT("%hs Grid size must be positive"), __FUNCTION__))
@@ -143,13 +144,13 @@ bool URecallGridSelectionSubsystem::SetGridSize(int32 GridSizeX, int32 GridSizeY
 	GridData->Definition.GridSizeY = GridSizeY;
 	
 	TWeakObjectPtr<URecallGridSelectionSubsystem> WeakThis(this);
-	AsyncTask(ENamedThreads::GameThread, [WeakThis, GridSizeX, GridSizeY, GridName]()
+	AsyncTask(ENamedThreads::GameThread, [WeakThis, GridSizeX, GridSizeY, GridName, BorderSize]()
 	{
 		if (WeakThis.IsValid())
 		{
 			if (ARecallGridActor* GridActor = WeakThis->StaticGridActorMap.FindRef(GridName))
 			{
-				GridActor->SetGridSize(GridSizeX, GridSizeY);
+				GridActor->SetGridSize(GridSizeX, GridSizeY, BorderSize);
 			}
 		}
 	});

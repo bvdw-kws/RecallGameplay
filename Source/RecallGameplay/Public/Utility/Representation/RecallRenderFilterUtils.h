@@ -23,6 +23,12 @@ public:
 	/** @param bWasVisible Uses the bigger hysteresis box, to avoid flickering at the border. */
 	bool IsVisible(const FVector& Position, bool bWasVisible) const;
 
+	/** Whether a camera is unfiltered: everything is visible. */
+	bool RendersEverything() const { return bRenderEverything; }
+
+	/** Largest area seen by each camera: a position outside of all of them is never visible. */
+	void GetHysteresisBoxes(TArray<FBox>& OutBoxes) const;
+
 private:
 	/** Render area of a player camera. */
 	struct FCameraRenderBox

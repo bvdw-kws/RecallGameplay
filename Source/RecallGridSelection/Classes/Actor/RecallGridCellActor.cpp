@@ -9,6 +9,7 @@
 
 #include "Components/BoxComponent.h"
 #include "Input/RecallGridSelectionInputTypes.h"
+#include "RecallGridActor.h"
 #include "Utility/Grid/RecallGridSelectionFunctionLibrary.h"
 
 ARecallGridCellActor::ARecallGridCellActor(const FObjectInitializer& ObjectInitializer)
@@ -55,20 +56,34 @@ void ARecallGridCellActor::SetCellCoordinates_Implementation(int32 PosX, int32 P
 
 void ARecallGridCellActor::OnBeginCursorOverEvent(AActor* TouchedActor)
 {
-	FRecallGridSelectionInputCommand GridSelectionInputCommand;
-	GridSelectionInputCommand.Type = ERecallGridSelectionInputType::Select;
-	GridSelectionInputCommand.GridPosition = CellCoordinates;
-	
-	URecallGridSelectionFunctionLibrary::SetGridSelectionInputCommand(
-		this, GridSelectionInputCommand, 0);
+	HoveredCoordinates.Reset();
+
+	// Nothing is selected when this cell is not updated yet after a resize, or is a spare cell.
+	const ARecallGridActor* GridActor = Cast<ARecallGridActor>(GetParentActor());
+	if (GridActor && GridActor->GetGridCellFromWorldPosition(GetActorLocation()) != this)
+	{
+		return;
+	}
+
+	HoveredCoordinates = CellCoordinates;
+	SendGridSelectionInput(ERecallGridSelectionInputType::Select, CellCoordinates);
 }
 
 void ARecallGridCellActor::OnEndCursorOverEvent(AActor* TouchedActor)
 {
+	if (HoveredCoordinates.IsSet())
+	{
+		SendGridSelectionInput(ERecallGridSelectionInputType::Deselect, HoveredCoordinates.GetValue());
+		HoveredCoordinates.Reset();
+	}
+}
+
+void ARecallGridCellActor::SendGridSelectionInput(ERecallGridSelectionInputType Type, const FIntVector& Coordinates)
+{
 	FRecallGridSelectionInputCommand GridSelectionInputCommand;
-	GridSelectionInputCommand.Type = ERecallGridSelectionInputType::Deselect;
-	GridSelectionInputCommand.GridPosition = CellCoordinates;
-	
+	GridSelectionInputCommand.Type = Type;
+	GridSelectionInputCommand.GridPosition = Coordinates;
+
 	URecallGridSelectionFunctionLibrary::SetGridSelectionInputCommand(
 		this, GridSelectionInputCommand, 0);
 }

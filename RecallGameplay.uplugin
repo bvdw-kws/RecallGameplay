@@ -90,6 +90,11 @@
 			"LoadingPhase": "Default"
 		},
 		{
+			"Name": "RecallGameplayTestSuite",
+			"Type": "UncookedOnly",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "RecallEditor",
 			"Type": "Editor",
 			"LoadingPhase": "PostEngineInit",

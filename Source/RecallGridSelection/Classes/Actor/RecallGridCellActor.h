@@ -7,8 +7,11 @@
 #pragma once
 
 #include "GameFramework/Actor.h"
+#include "Misc/Optional.h"
 
 #include "RecallGridCellActor.generated.h"
+
+enum class ERecallGridSelectionInputType : uint8;
 
 /**
  * Selectable cell on a grid.
@@ -46,4 +49,10 @@ protected:
 
 	UFUNCTION()
 	void OnEndCursorOverEvent(AActor* TouchedActor);
+
+	virtual void SendGridSelectionInput(ERecallGridSelectionInputType Type, const FIntVector& Coordinates);
+
+private:
+	/** Coordinates selected by the cursor. The cell can be moved or released before the cursor leaves it. */
+	TOptional<FIntVector> HoveredCoordinates;
 };

@@ -42,3 +42,12 @@ bool FRecallCameraRenderFilter::IsVisible(const FVector& Position, const bool bW
 
 	return false;
 }
+
+void FRecallCameraRenderFilter::GetHysteresisBoxes(TArray<FBox>& OutBoxes) const
+{
+	OutBoxes.Reset(RenderBoxes.Num());
+	for (const FCameraRenderBox& RenderBox : RenderBoxes)
+	{
+		OutBoxes.Add(RenderBox.HysteresisBox);
+	}
+}

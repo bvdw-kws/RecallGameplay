@@ -29,7 +29,9 @@ public:
 	RECALLGRIDSELECTION_API bool AddGrid(const FName& GridName, const FRecallGridDefinition& GridDefinition);
 	RECALLGRIDSELECTION_API bool RemoveGrid(const FName& GridName);
 	// Dimensions may only change while the grid has no registered or reserved cells.
-	RECALLGRIDSELECTION_API bool SetGridSize(int32 GridSizeX, int32 GridSizeY, const FName& GridName = NAME_None);
+	// BorderSize is the width in cells of the border of the grid actor, to select the cells across the edges. It is only
+	// used for the selection and does not change the grid definition.
+	RECALLGRIDSELECTION_API bool SetGridSize(int32 GridSizeX, int32 GridSizeY, const FName& GridName = NAME_None, int32 BorderSize = 0);
 
 	// Broadcast after a static grid is registered or resized so listeners can refresh dependent data.
 	FOnRecallGridActorRegistered OnGridActorRegistered;
