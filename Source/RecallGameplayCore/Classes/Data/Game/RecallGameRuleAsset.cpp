@@ -10,8 +10,8 @@
 #include "Data/Game/RecallGameRuleTypes.h"
 #include "Utility/Player/RecallPlayerUtils.h"
 
-URecallGameRuleAsset::URecallGameRuleAsset()
-	: Super()
+URecallGameRuleAsset::URecallGameRuleAsset(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
 {
 	PlayerStartTags.Add(TEXT("P1"));
 	PlayerStartTags.Add(TEXT("P2"));

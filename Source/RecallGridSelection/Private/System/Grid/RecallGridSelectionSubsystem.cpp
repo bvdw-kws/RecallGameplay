@@ -176,41 +176,31 @@ bool URecallGridSelectionSubsystem::SetGridSize(int32 GridSizeX, int32 GridSizeY
 	return true;
 }
 
-int32 URecallGridSelectionSubsystem::GetDefaultGridCellIndex(const FName& GridName) const
+const FRecallGridRuntimeData* URecallGridSelectionSubsystem::FindRegisteredGrid(const FName& GridName,
+	const ANSICHAR* Caller) const
 {
 	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
-	if (!ensureMsgf(GridData,
-		TEXT("%hs Grid is not registered with GridName: %s"), __FUNCTION__, *GridName.ToString()))
-	{
-		return INDEX_NONE;
-	}
+	ensureMsgf(GridData, TEXT("%hs Grid is not registered with GridName: %s"), Caller, *GridName.ToString());
+	return GridData;
+}
 
-	return GridData->Definition.GetGridCenterCellIndex();
+int32 URecallGridSelectionSubsystem::GetDefaultGridCellIndex(const FName& GridName) const
+{
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	return GridData ? GridData->Definition.GetGridCenterCellIndex() : INDEX_NONE;
 }
 
 int32 URecallGridSelectionSubsystem::GetGridCellIndex(const FIntVector& Coordinates, const FName& GridName) const
 {
-	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
-	if (!ensureMsgf(GridData,
-		TEXT("%hs Grid is not registered with GridName: %s"), __FUNCTION__, *GridName.ToString()))
-	{
-		return INDEX_NONE;
-	}
-
-	return GridData->Definition.GetGridCellIndex(Coordinates.X, Coordinates.Y);
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	return GridData ? GridData->Definition.GetGridCellIndex(Coordinates.X, Coordinates.Y) : INDEX_NONE;
 }
 
 int32 URecallGridSelectionSubsystem::GetGridCellIndexFromPosition(const FVector& WorldPosition,
 	const FName& GridName) const
 {
-	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
-	if (!ensureMsgf(GridData,
-		TEXT("%hs Grid is not registered with GridName: %s"), __FUNCTION__, *GridName.ToString()))
-	{
-		return INDEX_NONE;
-	}
-
-	return GridData->Definition.GetGridCellIndexFromWorldPosition(WorldPosition);
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	return GridData ? GridData->Definition.GetGridCellIndexFromWorldPosition(WorldPosition) : INDEX_NONE;
 }
 
 bool URecallGridSelectionSubsystem::IsEntityRegistered(int32 CellIndex, const FName& GridName) const
@@ -227,34 +217,20 @@ bool URecallGridSelectionSubsystem::IsEntityRegistered(int32 CellIndex, const FN
 
 FMassEntityHandle URecallGridSelectionSubsystem::GetGridCellEntity(int32 CellIndex, const FName& GridName) const
 {
-	if (const FRecallGridRuntimeData* GridData = GridMap.Find(GridName))
-	{
-		return GridData->Registry.GetCellEntity(CellIndex);
-	}
-
-	return FMassEntityHandle();
+	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
+	return GridData ? GridData->Registry.GetCellEntity(CellIndex) : FMassEntityHandle();
 }
 
 FVector URecallGridSelectionSubsystem::GetGridCellPosition(int32 CellIndex, const FName& GridName) const
 {
-	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
-	if (!ensureMsgf(GridData,
-		TEXT("%hs Grid is not registered with GridName: %s"), __FUNCTION__, *GridName.ToString()))
-	{
-		return FVector::ZeroVector;
-	}
-
-	return GridData->Definition.GetGridPosition(CellIndex);
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	return GridData ? GridData->Definition.GetGridPosition(CellIndex) : FVector::ZeroVector;
 }
 
 int32 URecallGridSelectionSubsystem::ReserveCell(int32 CellIndex, const FName& GridName)
 {
-	if (FRecallGridRuntimeData* GridData = GridMap.Find(GridName))
-	{
-		return GridData->Registry.ReserveCell(CellIndex);
-	}
-
-	return 0;
+	FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
+	return GridData ? GridData->Registry.ReserveCell(CellIndex) : 0;
 }
 
 void URecallGridSelectionSubsystem::RegisterCell(int32 CellIndex, const FMassEntityHandle& Entity,
@@ -299,12 +275,8 @@ bool URecallGridSelectionSubsystem::IsEmptyCell(int32 CellIndex, const FName& Gr
 		return false;
 	}
 
-	if (const FRecallGridRuntimeData* GridData = GridMap.Find(GridName))
-	{
-		return GridData->Registry.IsEmptyCell(CellIndex);
-	}
-
-	return false;
+	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
+	return GridData && GridData->Registry.IsEmptyCell(CellIndex);
 }
 
 int32 URecallGridSelectionSubsystem::GetCellReservationNumber(int32 CellIndex, const FName& GridName) const
@@ -314,60 +286,32 @@ int32 URecallGridSelectionSubsystem::GetCellReservationNumber(int32 CellIndex, c
 		return 0;
 	}
 
-	if (const FRecallGridRuntimeData* GridData = GridMap.Find(GridName))
-	{
-		return GridData->Registry.GetCellReservationNumber(CellIndex);
-	}
-
-	return 0;
+	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
+	return GridData ? GridData->Registry.GetCellReservationNumber(CellIndex) : 0;
 }
 
 int32 URecallGridSelectionSubsystem::GetGridSizeX(const FName& GridName) const
 {
-	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
-	if (!ensureMsgf(GridData,
-		TEXT("%hs Grid is not registered with GridName: %s"), __FUNCTION__, *GridName.ToString()))
-	{
-		return 0;
-	}
-
-	return GridData->Definition.GridSizeX;
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	return GridData ? GridData->Definition.GridSizeX : 0;
 }
 
 int32 URecallGridSelectionSubsystem::GetGridSizeY(const FName& GridName) const
 {
-	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
-	if (!ensureMsgf(GridData,
-		TEXT("%hs Grid is not registered with GridName: %s"), __FUNCTION__, *GridName.ToString()))
-	{
-		return 0;
-	}
-
-	return GridData->Definition.GridSizeY;
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	return GridData ? GridData->Definition.GridSizeY : 0;
 }
 
 float URecallGridSelectionSubsystem::GetGridCellSize(const FName& GridName) const
 {
-	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
-	if (!ensureMsgf(GridData,
-		TEXT("%hs Grid is not registered with GridName: %s"), __FUNCTION__, *GridName.ToString()))
-	{
-		return 0.0f;
-	}
-
-	return GridData->Definition.CellSize;
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	return GridData ? GridData->Definition.CellSize : 0.0f;
 }
 
 FVector URecallGridSelectionSubsystem::GetGridOrigin(const FName& GridName) const
 {
-	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
-	if (!ensureMsgf(GridData,
-		TEXT("%hs Grid is not registered with GridName: %s"), __FUNCTION__, *GridName.ToString()))
-	{
-		return FVector::ZeroVector;
-	}
-
-	return GridData->Definition.GridTransform.GetLocation();
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	return GridData ? GridData->Definition.GridTransform.GetLocation() : FVector::ZeroVector;
 }
 
 void URecallGridSelectionSubsystem::GetEmptyCellIndices(TArray<int32>& OutEmptyCellIndices,
@@ -375,9 +319,8 @@ void URecallGridSelectionSubsystem::GetEmptyCellIndices(TArray<int32>& OutEmptyC
 {
 	OutEmptyCellIndices.Reset();
 
-	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
-	if (!ensureMsgf(GridData,
-		TEXT("%hs Grid is not registered with GridName: %s"), __FUNCTION__, *GridName.ToString()))
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	if (!GridData)
 	{
 		return;
 	}
@@ -397,37 +340,37 @@ void URecallGridSelectionSubsystem::GetEmptyCellIndices(TArray<int32>& OutEmptyC
 FIntVector URecallGridSelectionSubsystem::GetGridCoordinatesFromIndex(int32 CellIndex, const FName& GridName) const
 {
 	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
-	if (CellIndex < 0 || !GridData || CellIndex >= GridData->Definition.GridSizeX * GridData->Definition.GridSizeY)
+	if (!GridData)
 	{
 		return FIntVector(-1, -1, 0);
 	}
 
-	const int32 X = CellIndex % GridData->Definition.GridSizeX;
-	const int32 Y = CellIndex / GridData->Definition.GridSizeX;
-	return FIntVector(X, Y, 0);
+	const FIntPoint Coordinates = GridData->Definition.GetGridCoordinates(CellIndex);
+	return FIntVector(Coordinates.X, Coordinates.Y, 0);
 }
 
 int32 URecallGridSelectionSubsystem::GetGridIndexFromCoordinatesWithOffset(int32 CellIndex, int32 OffsetX,
 	int32 OffsetY, bool bWrap, const FName& GridName) const
 {
 	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
-	if (CellIndex < 0 || !GridData || CellIndex >= GridData->Definition.GridSizeX * GridData->Definition.GridSizeY)
+	if (!GridData || !GridData->Definition.IsValidCellIndex(CellIndex))
 	{
 		return INDEX_NONE;
 	}
 
 	const FRecallGridDefinition& Definition = GridData->Definition;
-	const int32 CurrentX = CellIndex % Definition.GridSizeX;
-	const int32 CurrentY = CellIndex / Definition.GridSizeX;
+	const FIntPoint Coordinates = Definition.GetGridCoordinates(CellIndex);
 	return bWrap
-		? Definition.GetWrappedGridCellIndex(CurrentX + OffsetX, CurrentY + OffsetY)
-		: Definition.GetGridCellIndex(CurrentX + OffsetX, CurrentY + OffsetY);
+		? Definition.GetWrappedGridCellIndex(Coordinates.X + OffsetX, Coordinates.Y + OffsetY)
+		: Definition.GetGridCellIndex(Coordinates.X + OffsetX, Coordinates.Y + OffsetY);
 }
 
 int32 URecallGridSelectionSubsystem::GetNextCellTowardsTarget(int32 CurrentCellIndex, int32 TargetCellIndex,
 	const FName& GridName) const
 {
-	if (CurrentCellIndex == INDEX_NONE || TargetCellIndex == INDEX_NONE)
+	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
+	if (!GridData || !GridData->Definition.IsValidCellIndex(CurrentCellIndex)
+		|| !GridData->Definition.IsValidCellIndex(TargetCellIndex))
 	{
 		return INDEX_NONE;
 	}
@@ -437,25 +380,24 @@ int32 URecallGridSelectionSubsystem::GetNextCellTowardsTarget(int32 CurrentCellI
 		return CurrentCellIndex;
 	}
 
-	const FIntVector CurrentCoords = GetGridCoordinatesFromIndex(CurrentCellIndex, GridName);
-	const FIntVector TargetCoords = GetGridCoordinatesFromIndex(TargetCellIndex, GridName);
-	if (CurrentCoords.X < 0 || CurrentCoords.Y < 0 || TargetCoords.X < 0 || TargetCoords.Y < 0)
-	{
-		return INDEX_NONE;
-	}
+	const FRecallGridDefinition& Definition = GridData->Definition;
+	const FIntPoint CurrentCoords = Definition.GetGridCoordinates(CurrentCellIndex);
+	const FIntPoint TargetCoords = Definition.GetGridCoordinates(TargetCellIndex);
 
-	const FIntVector Direction = TargetCoords - CurrentCoords;
-	int32 OffsetX = 0;
-	int32 OffsetY = 0;
-	if (Direction.X != 0)
-	{
-		OffsetX = (Direction.X > 0) ? 1 : -1;
-	}
-	else if (Direction.Y != 0)
-	{
-		OffsetY = (Direction.Y > 0) ? 1 : -1;
-	}
+	// With wrapping, takes the shortest way, even if it crosses an edge of the grid. A tie goes towards the negative side.
+	const bool bWrap = GridData->bWrapNavigation;
+	const FIntPoint Direction = bWrap
+		? FIntPoint(FRecallGridDefinition::GetWrappedDelta(CurrentCoords.X, TargetCoords.X, Definition.GridSizeX),
+			FRecallGridDefinition::GetWrappedDelta(CurrentCoords.Y, TargetCoords.Y, Definition.GridSizeY))
+		: TargetCoords - CurrentCoords;
 
-	// Moves towards a cell of the grid, so it never has to wrap.
-	return GetGridIndexFromCoordinatesWithOffset(CurrentCellIndex, OffsetX, OffsetY, false, GridName);
+	// Moves along X first, then along Y
+	const FIntPoint Step = Direction.X != 0
+		? FIntPoint(FMath::Sign(Direction.X), 0)
+		: FIntPoint(0, FMath::Sign(Direction.Y));
+
+	// Without wrapping the target is always inside the grid, so the step never leaves it
+	return bWrap
+		? Definition.GetWrappedGridCellIndex(CurrentCoords.X + Step.X, CurrentCoords.Y + Step.Y)
+		: Definition.GetGridCellIndex(CurrentCoords.X + Step.X, CurrentCoords.Y + Step.Y);
 }

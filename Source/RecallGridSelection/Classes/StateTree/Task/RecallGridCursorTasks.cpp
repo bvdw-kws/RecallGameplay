@@ -70,6 +70,13 @@ bool FRecallGridMoveCursorToTargetTask::Link(FStateTreeLinker& Linker)
 	return true;
 }
 
+int32 FRecallGridMoveCursorToTargetTask::GetNextCellIndex(FStateTreeExecutionContext& Context,
+	const int32 CurrentCellIndex, const int32 TargetCellIndex) const
+{
+	const URecallGridSelectionSubsystem& GridSelectionSystem = Context.GetExternalData(GridSelectionSystemHandle);
+	return GridSelectionSystem.GetNextCellTowardsTarget(CurrentCellIndex, TargetCellIndex);
+}
+
 EStateTreeRunStatus FRecallGridMoveCursorToTargetTask::EnterState(FStateTreeExecutionContext& Context,
 	const FStateTreeTransitionResult& Transition) const
 {
@@ -131,9 +138,7 @@ EStateTreeRunStatus FRecallGridMoveCursorToTargetTask::Tick(FStateTreeExecutionC
 	}
 
 	// Calculate next cell using grid subsystem navigation
-	const URecallGridSelectionSubsystem& GridSelectionSystem = Context.GetExternalData(GridSelectionSystemHandle);
-	const int32 NextCellIndex = GridSelectionSystem.GetNextCellTowardsTarget(
-		CursorFragment->GridCellIndex, InstanceData.TargetGridCellIndex);
+	const int32 NextCellIndex = GetNextCellIndex(Context, CursorFragment->GridCellIndex, InstanceData.TargetGridCellIndex);
 
 #if RECALL_DESYNC_LOG
 	RECALL_DESYNC_LOG_STR(Context.GetWorld(), MoveCursorToTarget_Tick, FString::Printf(

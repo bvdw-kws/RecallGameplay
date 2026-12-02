@@ -47,4 +47,45 @@ bool FRecallGridDefinitionWrappedCellIndexTest::RunTest(const FString& Parameter
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRecallGridDefinitionCoordinatesTest, "Recall.GridDefinition.Coordinates",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FRecallGridDefinitionCoordinatesTest::RunTest(const FString& Parameters)
+{
+	FRecallGridDefinition Definition;
+	Definition.GridSizeX = 5;
+	Definition.GridSizeY = 4;
+	Definition.CellSize = 100.0f;
+
+	TestTrue(TEXT("First cell is valid"), Definition.IsValidCellIndex(0));
+	TestTrue(TEXT("Last cell is valid"), Definition.IsValidCellIndex(19));
+	TestFalse(TEXT("Negative cell is invalid"), Definition.IsValidCellIndex(-1));
+	TestFalse(TEXT("Cell past the grid is invalid"), Definition.IsValidCellIndex(20));
+
+	TestEqual(TEXT("Coordinates of a cell"), Definition.GetGridCoordinates(13), FIntPoint(3, 2));
+	TestEqual(TEXT("Coordinates of an invalid cell"), Definition.GetGridCoordinates(20), FIntPoint(-1, -1));
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRecallGridDefinitionWrappedDeltaTest, "Recall.GridDefinition.WrappedDelta",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FRecallGridDefinitionWrappedDeltaTest::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("Wrap negative coordinate"), FRecallGridDefinition::WrapCoordinate(-1, 5), 4);
+	TestEqual(TEXT("Wrap large coordinate"), FRecallGridDefinition::WrapCoordinate(12, 5), 2);
+
+	TestEqual(TEXT("Short way forward"), FRecallGridDefinition::GetWrappedDelta(1, 3, 10), 2);
+	TestEqual(TEXT("Short way backward"), FRecallGridDefinition::GetWrappedDelta(3, 1, 10), -2);
+	TestEqual(TEXT("Across the far edge"), FRecallGridDefinition::GetWrappedDelta(9, 0, 10), 1);
+	TestEqual(TEXT("Across the near edge"), FRecallGridDefinition::GetWrappedDelta(0, 9, 10), -1);
+	TestEqual(TEXT("Tie goes negative"), FRecallGridDefinition::GetWrappedDelta(0, 5, 10), -5);
+	TestEqual(TEXT("Tie goes negative backward"), FRecallGridDefinition::GetWrappedDelta(5, 0, 10), -5);
+	TestEqual(TEXT("Odd size has no tie"), FRecallGridDefinition::GetWrappedDelta(0, 2, 5), 2);
+	TestEqual(TEXT("Same coordinate"), FRecallGridDefinition::GetWrappedDelta(4, 4, 10), 0);
+
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

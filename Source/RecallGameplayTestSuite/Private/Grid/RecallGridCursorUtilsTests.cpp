@@ -31,6 +31,10 @@ bool FRecallGridCursorPositionTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Second cursor under the pointer"), GetCursorPosition(SelectionPosition, true, PointerPosition, 1),
 		FVector(150.0, 250.0, 10.0 + CursorZOffset));
 
+	// Even with 100 players the cursors stay on the plane of the selection, so they are drawn under the pointer.
+	const double LastCursorHeight = GetCursorPosition(SelectionPosition, true, PointerPosition, 99).Z - SelectionPosition.Z;
+	TestTrue(TEXT("100 cursors stay within 1uu of the plane"), LastCursorHeight > 0.0 && LastCursorHeight <= 1.0);
+
 	return true;
 }
 

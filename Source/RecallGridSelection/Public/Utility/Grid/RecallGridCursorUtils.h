@@ -10,8 +10,12 @@
 
 namespace Recall::GridSelection::Utils
 {
-	/** Height between two cursors, to avoid Z fighting between them. */
-	constexpr double CursorZOffset = 1.0;
+	/**
+	 * Height between two cursors, to avoid Z fighting between them.
+	 * Kept tiny: the pointer is projected on the floor, so a raised cursor is drawn away from the pointer by perspective
+	 * (with 100 players, a 1.0 step raised the last cursors ~100uu and visibly offset them).
+	 */
+	constexpr double CursorZOffset = 0.01;
 
 	/**
 	 * Position of a cursor entity: the cell selected by its owner, or the pointer of its owner kept on the plane of the

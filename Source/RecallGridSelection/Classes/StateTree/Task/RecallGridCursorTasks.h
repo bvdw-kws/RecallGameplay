@@ -80,6 +80,12 @@ protected:
 	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
 	virtual EStateTreeRunStatus Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const override;
 
+	/**
+	 * Cell the cursor moves to from CurrentCellIndex, one step towards the target. INDEX_NONE fails the task.
+	 * Moves along the grid navigation by default, derived tasks can restrict where the cursor goes.
+	 */
+	virtual int32 GetNextCellIndex(FStateTreeExecutionContext& Context, int32 CurrentCellIndex, int32 TargetCellIndex) const;
+
 protected:
 	TStateTreeExternalDataHandle<struct FRecallGridCursorOwnerFragment> CursorOwnerFragmentHandle;
 	TStateTreeExternalDataHandle<class URecallGridSelectionSubsystem> GridSelectionSystemHandle;

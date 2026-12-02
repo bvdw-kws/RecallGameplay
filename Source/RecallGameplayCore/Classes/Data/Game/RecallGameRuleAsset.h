@@ -30,11 +30,9 @@ inline uint16& operator|=(uint16& Lhs, ERecallGameRulePlayerInput Rhs) { return 
 UCLASS()
 class RECALLGAMEPLAYCORE_API URecallGameRuleAsset : public URecallGameRuleBaseAsset
 {
-	GENERATED_BODY()
+	GENERATED_UCLASS_BODY()
 
 public:
-	URecallGameRuleAsset();
-
 	// URecallGameRuleBaseAsset implementation Begin
 public:
 	virtual FName GetPlayerStart(const UObject* WorldContextObject, const FString& PlayerID, const FInstancedStruct& CustomParameters) const override;	

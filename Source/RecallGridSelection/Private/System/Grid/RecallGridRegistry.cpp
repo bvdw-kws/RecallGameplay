@@ -114,9 +114,34 @@ int32 FRecallGridDefinition::GetWrappedGridCellIndex(int32 PosX, int32 PosY) con
 		return INDEX_NONE;
 	}
 
-	const int32 WrappedX = ((PosX % GridSizeX) + GridSizeX) % GridSizeX;
-	const int32 WrappedY = ((PosY % GridSizeY) + GridSizeY) % GridSizeY;
-	return GetGridCellIndex(WrappedX, WrappedY);
+	return GetGridCellIndex(WrapCoordinate(PosX, GridSizeX), WrapCoordinate(PosY, GridSizeY));
+}
+
+bool FRecallGridDefinition::IsValidCellIndex(int32 CellIndex) const
+{
+	return CellIndex >= 0 && CellIndex < GridSizeX * GridSizeY;
+}
+
+FIntPoint FRecallGridDefinition::GetGridCoordinates(int32 CellIndex) const
+{
+	if (!IsValidCellIndex(CellIndex))
+	{
+		return FIntPoint(-1, -1);
+	}
+
+	return FIntPoint(CellIndex % GridSizeX, CellIndex / GridSizeX);
+}
+
+int32 FRecallGridDefinition::WrapCoordinate(int32 Value, int32 Size)
+{
+	const int32 Remainder = Value % Size;
+	return Remainder < 0 ? Remainder + Size : Remainder;
+}
+
+int32 FRecallGridDefinition::GetWrappedDelta(int32 From, int32 To, int32 Size)
+{
+	const int32 Delta = WrapCoordinate(To - From, Size);
+	return Delta * 2 >= Size ? Delta - Size : Delta;
 }
 
 int32 FRecallGridDefinition::GetGridCellIndexFromWorldPosition(const FVector& WorldPosition) const

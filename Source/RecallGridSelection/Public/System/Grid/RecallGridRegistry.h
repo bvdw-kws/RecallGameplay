@@ -68,9 +68,20 @@ struct RECALLGRIDSELECTION_API FRecallGridDefinition
 
 	static FRecallGridDefinition FromGridActor(const ARecallGridActor& GridActor);
 	bool IsValid() const;
+	bool IsValidCellIndex(int32 CellIndex) const;
 	int32 GetGridCellIndex(int32 PosX, int32 PosY) const;
 	/** Same as GetGridCellIndex, but the coordinates outside of the grid continue on the opposite side. */
 	int32 GetWrappedGridCellIndex(int32 PosX, int32 PosY) const;
+	/** Coordinates of a cell, or (-1, -1) when the cell is not in the grid. */
+	FIntPoint GetGridCoordinates(int32 CellIndex) const;
+
+	/** Wraps a coordinate into [0, Size). Supports negative values. Size must be positive. */
+	static int32 WrapCoordinate(int32 Value, int32 Size);
+	/**
+	 * Shortest signed offset between two coordinates of a looping axis of the given size.
+	 * When both directions are equally short (even sizes only), the result is always -Size / 2.
+	 */
+	static int32 GetWrappedDelta(int32 From, int32 To, int32 Size);
 	int32 GetGridCellIndexFromWorldPosition(const FVector& WorldPosition) const;
 	int32 GetGridCenterCellIndex() const;
 	FVector GetGridPosition(int32 CellIndex) const;

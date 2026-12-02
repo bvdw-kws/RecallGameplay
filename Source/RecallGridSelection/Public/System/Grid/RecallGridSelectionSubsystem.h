@@ -88,6 +88,9 @@ public:
 	// IRecallSimulationReactSystemInterface implementation End
 
 private:
+	// Ensures when the grid is not registered. Caller is the name of the calling function, for the message.
+	const FRecallGridRuntimeData* FindRegisteredGrid(const FName& GridName, const ANSICHAR* Caller) const;
+
 	UPROPERTY(Transient)
 	TMap<FName, FRecallGridRuntimeData> GridMap;
 
