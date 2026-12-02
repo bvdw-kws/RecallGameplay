@@ -138,6 +138,26 @@ private:
 	FMassEntityQuery EntityQuery;
 };
 
+/** Moves the cursor entities to the cursor of their owner, and copies the visibility of the owner. */
+UCLASS()
+class URecallGridCursorEntityProcessor : public UMassProcessor
+{
+	GENERATED_BODY()
+
+	URecallGridCursorEntityProcessor();
+
+public:
+	virtual void InitializeInternal(UObject& Owner, const TSharedRef<FMassEntityManager>& InEntityManager) override final;
+
+protected:
+	virtual void ConfigureQueries(const TSharedRef<FMassEntityManager>& EntityManager) override final;
+	virtual void Execute(FMassEntityManager& EntityManager, FMassExecutionContext& Context) override final;
+
+private:
+	FMassEntityQuery EntityQuery;
+};
+
+/** Shows the faction tag of the cursor entity (copied from its owner when spawned) on the cursor actor. */
 UCLASS()
 class URecallGridCursorRepresentationProcessor : public UMassProcessor
 {

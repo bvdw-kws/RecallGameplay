@@ -8,8 +8,6 @@
 
 #include "Mass/EntityElementTypes.h"
 #include "Mass/EntityHandle.h"
-#include "Simulation/Representation/RecallActorRepresentationFragments.h"
-#include "Representation/Actor/RecallActorMeshRepresentationTypes.h"
 
 #include "RecallGridCursorFragments.generated.h"
 
@@ -22,6 +20,19 @@ struct RECALLGRIDSELECTION_API FRecallGridSelectionFragment : public FMassFragme
 	int32 GridCellIndex = INDEX_NONE;
 };
 
+/**
+ * On the cursor entity: follows the cursor of its owner, an entity with FRecallGridCursorOwnerFragment.
+ * Updated by the simulation so the cursor is an entity like any other one (e.g. it is mirrored across the grid edges).
+ */
+USTRUCT()
+struct RECALLGRIDSELECTION_API FRecallGridCursorFragment : public FMassFragment
+{
+	GENERATED_BODY()
+
+	UPROPERTY(VisibleAnywhere)
+	FMassEntityHandle OwnerEntity;
+};
+
 USTRUCT()
 struct RECALLGRIDSELECTION_API FRecallGridCursorOwnerFragment : public FMassFragment
 {
@@ -30,8 +41,9 @@ struct RECALLGRIDSELECTION_API FRecallGridCursorOwnerFragment : public FMassFrag
 	UPROPERTY(VisibleAnywhere)
 	FMassEntityHandle GridSelectionEntity;
 
+	/** Entity showing the cursor, spawned from FRecallGridCursorOwnerConstSharedFragment::CursorActorEntityConfig. */
 	UPROPERTY(VisibleAnywhere)
-	FRecallActorHandle CursorActorHandle;
+	FMassEntityHandle CursorEntity;
 
 	UPROPERTY(VisibleAnywhere)
 	bool bUseMousePosition = false;
@@ -52,8 +64,8 @@ struct RECALLGRIDSELECTION_API FRecallGridCursorOwnerConstSharedFragment : publi
 	UPROPERTY(VisibleAnywhere, meta=(AllowedClasses="/Script/MassSpawner.MassEntityConfigAsset"))
 	FSoftObjectPath GridSelectionEntityConfig;
 
-	UPROPERTY(VisibleAnywhere)
-	FActorRepresentationDesc CursorActorConfig;
+	UPROPERTY(VisibleAnywhere, meta=(AllowedClasses="/Script/MassSpawner.MassEntityConfigAsset"))
+	FSoftObjectPath CursorActorEntityConfig;
 
 	UPROPERTY(VisibleAnywhere)
 	bool bAllowDeselectGridCell = false;

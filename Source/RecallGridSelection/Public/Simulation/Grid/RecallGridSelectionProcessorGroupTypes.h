@@ -20,4 +20,13 @@ namespace Recall::GridSelection::ProcessorGroupNames
 		const FName CursorInput = FName(TEXT("RecallGridSelectionCursorInput"));
 	} // namespace PrePhysics
 
+	namespace FrameEnd
+	{
+		/**
+		 * Group during which the cursor owners update their pointer position from the player input.
+		 * The cursor entities follow their owner after this group.
+		 */
+		const FName CursorPosition = FName(TEXT("RecallGridSelectionCursorPosition"));
+	} // namespace FrameEnd
+
 } // namespace Recall::GridSelection::ProcessorGroupNames

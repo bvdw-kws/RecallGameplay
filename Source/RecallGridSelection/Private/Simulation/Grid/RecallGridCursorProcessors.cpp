@@ -10,6 +10,7 @@
 #include "Actor/Interface/RecallGridCursorActorInterface.h"
 #include "Actor/Interface/RecallGridSelectionActorInterface.h"
 #include "Desync/RecallDesyncLog.h"
+#include "Entity/RecallGridCursorSpawnCommand.h"
 #include "Entity/RecallGridSelectionSpawnCommand.h"
 #include "Input/RecallGridSelectionInputTypes.h"
 #include "MassEntityView.h"
@@ -26,6 +27,7 @@
 #include "System/Grid/RecallGridSelectionSubsystem.h"
 #include "System/Input/RecallInputQueueSubsystem.h"
 #include "Utility/GameplayTag/RecallGameplayTagUtils.h"
+#include "Utility/Grid/RecallGridCursorUtils.h"
 
 //----------------------------------------------------------------------//
 // URecallGridCursorOwnerInitializer
@@ -48,7 +50,6 @@ void URecallGridCursorOwnerInitializer::ConfigureQueries(const TSharedRef<FMassE
 	EntityQuery.AddRequirement<FRecallGridCursorOwnerFragment>(EMassFragmentAccess::ReadWrite);
 	EntityQuery.AddConstSharedRequirement<FRecallGridCursorOwnerConstSharedFragment>();
 	EntityQuery.AddSubsystemRequirement<URecallEntityAsyncSpawnSubsystem>(EMassFragmentAccess::ReadWrite);
-	EntityQuery.AddSubsystemRequirement<URecallActorSubsystem>(EMassFragmentAccess::ReadWrite);
 }
 
 void URecallGridCursorOwnerInitializer::Execute(FMassEntityManager& EntityManager, FMassExecutionContext& Context)
@@ -56,42 +57,49 @@ void URecallGridCursorOwnerInitializer::Execute(FMassEntityManager& EntityManage
 	EntityQuery.ForEachEntityChunk(Context, [](FMassExecutionContext& Context)
 	{
 		const auto& GridCursorOwnerConstSharedFragment = Context.GetConstSharedFragment<FRecallGridCursorOwnerConstSharedFragment>();
-		if (GridCursorOwnerConstSharedFragment.GridSelectionEntityConfig.IsNull())
+		const FSoftObjectPath& SelectionEntityConfig = GridCursorOwnerConstSharedFragment.GridSelectionEntityConfig;
+		const FSoftObjectPath& CursorActorEntityConfig = GridCursorOwnerConstSharedFragment.CursorActorEntityConfig;
+		if (SelectionEntityConfig.IsNull() && CursorActorEntityConfig.IsNull())
 		{
 			return;
 		}
-		
+
 		auto& AsyncSpawnSystem = Context.GetMutableSubsystemChecked<URecallEntityAsyncSpawnSubsystem>();
-		auto& ActorSystem = Context.GetMutableSubsystemChecked<URecallActorSubsystem>();
-		
-		const TArrayView<FRecallGridCursorOwnerFragment> CursorOwnerList = Context.GetMutableFragmentView<FRecallGridCursorOwnerFragment>();
 
 		for (int32 EntityIndex = 0; EntityIndex < Context.GetNumEntities(); EntityIndex++)
 		{
-			FRecallGridCursorOwnerFragment& CursorOwnerFragment = CursorOwnerList[EntityIndex];
+			const FMassEntityHandle Entity = Context.GetEntity(EntityIndex);
 
 			// Spawn selection entity
-			FRecallEntityAsyncSpawnParameters SpawnParams;
-			SpawnParams.EntityCount = 1;
-			SpawnParams.SpawnCommand.InitializeAs<FRecallGridSelectionSpawnCommand>();
+			if (!SelectionEntityConfig.IsNull())
+			{
+				FRecallEntityAsyncSpawnParameters SpawnParams;
+				SpawnParams.EntityCount = 1;
+				SpawnParams.SpawnCommand.InitializeAs<FRecallGridSelectionSpawnCommand>();
 
-			FRecallGridSelectionSpawnCommand& SpawnCommand = SpawnParams.SpawnCommand.GetMutable<FRecallGridSelectionSpawnCommand>();
-			SpawnCommand.SelectionOwnerEntity = Context.GetEntity(EntityIndex);
+				FRecallGridSelectionSpawnCommand& SpawnCommand = SpawnParams.SpawnCommand.GetMutable<FRecallGridSelectionSpawnCommand>();
+				SpawnCommand.SelectionOwnerEntity = Entity;
 
-			AsyncSpawnSystem.SpawnEntityAsync(GridCursorOwnerConstSharedFragment.GridSelectionEntityConfig,
-				FVector::ZeroVector, FQuat::Identity, SpawnParams);
+				AsyncSpawnSystem.SpawnEntityAsync(SelectionEntityConfig, FVector::ZeroVector, FQuat::Identity, SpawnParams);
+			}
+
+			// Spawn cursor entity, destroyed with its owner
+			if (!CursorActorEntityConfig.IsNull())
+			{
+				FRecallEntityAsyncSpawnParameters SpawnParams;
+				SpawnParams.EntityCount = 1;
+				SpawnParams.SpawnCommand.InitializeAs<FRecallGridCursorSpawnCommand>();
+
+				FRecallGridCursorSpawnCommand& SpawnCommand = SpawnParams.SpawnCommand.GetMutable<FRecallGridCursorSpawnCommand>();
+				SpawnCommand.CursorOwnerEntity = Entity;
+
+				AsyncSpawnSystem.SpawnEntityAsync(CursorActorEntityConfig, FVector::ZeroVector, FQuat::Identity, SpawnParams);
+			}
 
 #if RECALL_DESYNC_LOG
-			const FMassEntityHandle Entity = Context.GetEntity(EntityIndex);
 			RECALL_DESYNC_LOG_STR(Context.GetWorld(), "Cursor Spawn",
 				FString::Printf(TEXT("Cursor spawned by: %s"), *Entity.DebugGetDescription()));
 #endif // RECALL_DESYNC_LOG
-			
-			// Spawn cursor actor if config is provided
-			if (!GridCursorOwnerConstSharedFragment.CursorActorConfig.Blueprint.IsNull())
-			{
-				CursorOwnerFragment.CursorActorHandle = ActorSystem.CreateActor(GridCursorOwnerConstSharedFragment.CursorActorConfig);
-			}
 		}
 	});
 }
@@ -115,14 +123,12 @@ void URecallGridCursorOwnerDeinitializer::InitializeInternal(UObject& Owner, con
 void URecallGridCursorOwnerDeinitializer::ConfigureQueries(const TSharedRef<FMassEntityManager>& EntityManager)
 {
 	EntityQuery.AddRequirement<FRecallGridCursorOwnerFragment>(EMassFragmentAccess::ReadWrite);
-	EntityQuery.AddSubsystemRequirement<URecallActorSubsystem>(EMassFragmentAccess::ReadWrite);
 }
 
 void URecallGridCursorOwnerDeinitializer::Execute(FMassEntityManager& EntityManager, FMassExecutionContext& Context)
 {
 	EntityQuery.ForEachEntityChunk(Context, [](FMassExecutionContext& Context)
 	{
-		auto& ActorSystem = Context.GetMutableSubsystemChecked<URecallActorSubsystem>();
 		const TArrayView<FRecallGridCursorOwnerFragment> CursorOwnerList = Context.GetMutableFragmentView<FRecallGridCursorOwnerFragment>();
 
 		for (int32 EntityIndex = 0; EntityIndex < Context.GetNumEntities(); EntityIndex++)
@@ -136,10 +142,11 @@ void URecallGridCursorOwnerDeinitializer::Execute(FMassEntityManager& EntityMana
 				CursorOwnerFragment.GridSelectionEntity.Reset();
 			}
 
-			// Clean up cursor actor
-			if (CursorOwnerFragment.CursorActorHandle.IsSet())
+			// Clean up cursor entity
+			if (CursorOwnerFragment.CursorEntity.IsSet())
 			{
-				ActorSystem.ReleaseActor(CursorOwnerFragment.CursorActorHandle);
+				Context.Defer().DestroyEntity(CursorOwnerFragment.CursorEntity);
+				CursorOwnerFragment.CursorEntity.Reset();
 			}
 		}
 	});
@@ -377,6 +384,7 @@ URecallGridCursorPositionProcessor::URecallGridCursorPositionProcessor()
 {
 	ExecutionFlags = static_cast<int32>(EProcessorExecutionFlags::All);
 	ProcessingPhase = EMassProcessingPhase::FrameEnd;
+	ExecutionOrder.ExecuteInGroup = Recall::GridSelection::ProcessorGroupNames::FrameEnd::CursorPosition;
 }
 
 void URecallGridCursorPositionProcessor::InitializeInternal(UObject& Owner, const TSharedRef<FMassEntityManager>& InEntityManager)
@@ -419,6 +427,95 @@ void URecallGridCursorPositionProcessor::Execute(FMassEntityManager& EntityManag
 }
 
 //----------------------------------------------------------------------//
+// URecallGridCursorEntityProcessor
+//----------------------------------------------------------------------//
+URecallGridCursorEntityProcessor::URecallGridCursorEntityProcessor()
+	: EntityQuery(*this)
+{
+	ExecutionFlags = static_cast<int32>(EProcessorExecutionFlags::All);
+	ProcessingPhase = EMassProcessingPhase::FrameEnd;
+	ExecutionOrder.ExecuteAfter.Add(Recall::GridSelection::ProcessorGroupNames::FrameEnd::CursorPosition);
+}
+
+void URecallGridCursorEntityProcessor::InitializeInternal(UObject& Owner, const TSharedRef<FMassEntityManager>& InEntityManager)
+{
+	Super::InitializeInternal(Owner, InEntityManager);
+}
+
+void URecallGridCursorEntityProcessor::ConfigureQueries(const TSharedRef<FMassEntityManager>& EntityManager)
+{
+	EntityQuery.AddRequirement<FRecallGridCursorFragment>(EMassFragmentAccess::ReadOnly);
+	EntityQuery.AddRequirement<FRecallTransformFragment>(EMassFragmentAccess::ReadWrite);
+	EntityQuery.AddRequirement<FRecallActorRepresentationFragment>(EMassFragmentAccess::ReadWrite, EMassFragmentPresence::Optional);
+	EntityQuery.AddSubsystemRequirement<URecallGridSelectionSubsystem>(EMassFragmentAccess::ReadOnly);
+}
+
+static FVector GetSelectionPosition(const FMassEntityManager& EntityManager,
+	const URecallGridSelectionSubsystem& GridSelectionSystem, const FMassEntityHandle& GridSelectionEntity)
+{
+	if (EntityManager.IsEntityValid(GridSelectionEntity))
+	{
+		const FMassEntityView SelectionView(EntityManager, GridSelectionEntity);
+		if (const auto* SelectionFragmentPtr = SelectionView.GetFragmentDataPtr<FRecallGridSelectionFragment>())
+		{
+			return GridSelectionSystem.GetGridCellPosition(SelectionFragmentPtr->GridCellIndex);
+		}
+	}
+
+	// The grid selection entity is spawned asynchronously and may not be valid yet (e.g. on the
+	// first frames after level start). Fall back to the default cell so the cursor doesn't
+	// sit at the world origin until the entity exists and/or the player provides input.
+	return GridSelectionSystem.GetGridCellPosition(GridSelectionSystem.GetDefaultGridCellIndex());
+}
+
+void URecallGridCursorEntityProcessor::Execute(FMassEntityManager& EntityManager, FMassExecutionContext& Context)
+{
+	QUICK_SCOPE_CYCLE_COUNTER(Recall_GridCursorEntity_Execute);
+
+	// Deterministic: the entities are always iterated in the same order.
+	int32 CursorIndex = 0;
+
+	EntityQuery.ForEachEntityChunk(Context, [&CursorIndex](FMassExecutionContext& Context)
+	{
+		const FMassEntityManager& EntityManager = Context.GetEntityManagerChecked();
+		const auto& GridSelectionSystem = Context.GetSubsystemChecked<URecallGridSelectionSubsystem>();
+
+		const TConstArrayView<FRecallGridCursorFragment> CursorList = Context.GetFragmentView<FRecallGridCursorFragment>();
+		const TArrayView<FRecallTransformFragment> TransformList = Context.GetMutableFragmentView<FRecallTransformFragment>();
+		const TArrayView<FRecallActorRepresentationFragment> ActorList = Context.GetMutableFragmentView<FRecallActorRepresentationFragment>();
+
+		for (int32 EntityIndex = 0; EntityIndex < Context.GetNumEntities(); EntityIndex++)
+		{
+			const FRecallGridCursorFragment& CursorFragment = CursorList[EntityIndex];
+			if (!EntityManager.IsEntityValid(CursorFragment.OwnerEntity))
+			{
+				continue;
+			}
+
+			const FMassEntityView OwnerView(EntityManager, CursorFragment.OwnerEntity);
+			const auto* CursorOwnerFragment = OwnerView.GetFragmentDataPtr<FRecallGridCursorOwnerFragment>();
+			if (!CursorOwnerFragment)
+			{
+				continue;
+			}
+
+			const FVector SelectionPosition = GetSelectionPosition(EntityManager, GridSelectionSystem,
+				CursorOwnerFragment->GridSelectionEntity);
+
+			FRecallTransformFragment& TransformFragment = TransformList[EntityIndex];
+			TransformFragment.Position = Recall::GridSelection::Utils::GetCursorPosition(SelectionPosition,
+				CursorOwnerFragment->bUseMousePosition, CursorOwnerFragment->CursorWorldPosition, CursorIndex++);
+
+			if (ActorList.IsValidIndex(EntityIndex))
+			{
+				FRecallActorRepresentationFragment& ActorFragment = ActorList[EntityIndex];
+				ActorFragment.bHideActor = CursorOwnerFragment->bHideCursor;
+			}
+		}
+	});
+}
+
+//----------------------------------------------------------------------//
 // URecallGridCursorRepresentationProcessor
 //----------------------------------------------------------------------//
 URecallGridCursorRepresentationProcessor::URecallGridCursorRepresentationProcessor()
@@ -436,61 +533,10 @@ void URecallGridCursorRepresentationProcessor::InitializeInternal(UObject& Owner
 
 void URecallGridCursorRepresentationProcessor::ConfigureQueries(const TSharedRef<FMassEntityManager>& EntityManager)
 {
-	EntityQuery.AddRequirement<FRecallGridCursorOwnerFragment>(EMassFragmentAccess::ReadOnly);
-	EntityQuery.AddRequirement<FRecallGameplayTagFragment>(EMassFragmentAccess::ReadOnly, EMassFragmentPresence::Optional);
+	EntityQuery.AddRequirement<FRecallGridCursorFragment>(EMassFragmentAccess::None, EMassFragmentPresence::All);
+	EntityQuery.AddRequirement<FRecallGameplayTagFragment>(EMassFragmentAccess::ReadOnly);
+	EntityQuery.AddRequirement<FRecallActorRepresentationFragment>(EMassFragmentAccess::ReadOnly);
 	EntityQuery.AddSubsystemRequirement<URecallActorSubsystem>(EMassFragmentAccess::ReadOnly);
-	EntityQuery.AddSubsystemRequirement<URecallGridSelectionSubsystem>(EMassFragmentAccess::ReadOnly);
-}
-
-static FVector GetSelectionPosition(FMassExecutionContext& Context,
-	const FMassEntityHandle& GridSelectionEntity)
-{
-	const FMassEntityManager& EntityManager = Context.GetEntityManagerChecked();
-	const auto& GridSelectionSystem = Context.GetSubsystemChecked<URecallGridSelectionSubsystem>();
-	
-	if (EntityManager.IsEntityValid(GridSelectionEntity))
-	{
-		const FMassEntityView SelectionView(EntityManager, GridSelectionEntity);
-		if (const auto* SelectionFragmentPtr = SelectionView.GetFragmentDataPtr<FRecallGridSelectionFragment>())
-		{
-			return GridSelectionSystem.GetGridCellPosition(SelectionFragmentPtr->GridCellIndex);
-		}
-	}
-
-	// The grid selection entity is spawned asynchronously and may not be valid yet (e.g. on the
-	// first frames after level start). Fall back to the default cell so the cursor actor doesn't
-	// visually sit at the world origin until the entity exists and/or the player provides input.
-	return GridSelectionSystem.GetGridCellPosition(GridSelectionSystem.GetDefaultGridCellIndex());
-}
-
-static FVector GetGridCursorPosition(FMassExecutionContext& Context,
-	const FRecallGridCursorOwnerFragment& CursorOwnerFragment)
-{
-	const FVector GridSelectionPosition = GetSelectionPosition(Context, CursorOwnerFragment.GridSelectionEntity);
-	if (!CursorOwnerFragment.bUseMousePosition)
-	{
-		return GridSelectionPosition;
-	}
-
-	// The world position was projected by the owning player with its own camera,
-	// so it is the same on every peer. Keep the cursor on the plane of the selection.
-	FVector CursorWorldPosition = CursorOwnerFragment.CursorWorldPosition;
-	CursorWorldPosition.Z = GridSelectionPosition.Z;
-	return CursorWorldPosition;
-}
-
-static FGameplayTag GetFactionTag(const TConstArrayView<FRecallGameplayTagFragment>& GameplayTagList,
-	const int32 EntityIndex)
-{
-	if (!GameplayTagList.IsValidIndex(EntityIndex))
-	{
-		return FGameplayTag::EmptyTag;
-	}
-
-	const FRecallGameplayTagFragment& GameplayTagFragment = GameplayTagList[EntityIndex];
-
-	// First returns an empty tag if there are no factions
-	return Recall::GameplayTag::Utils::GetFactionTags(GameplayTagFragment.GameplayTagCountMap).First();
 }
 
 void URecallGridCursorRepresentationProcessor::Execute(FMassEntityManager& EntityManager,
@@ -498,45 +544,29 @@ void URecallGridCursorRepresentationProcessor::Execute(FMassEntityManager& Entit
 {
 	QUICK_SCOPE_CYCLE_COUNTER(Recall_GridCursor_Representation);
 
-	int32 ZOffset = 0;
-
-	EntityQuery.ForEachEntityChunk(Context, [&ZOffset](FMassExecutionContext& Context)
+	EntityQuery.ForEachEntityChunk(Context, [](FMassExecutionContext& Context)
 	{
-		const FMassEntityManager& EntityManager = Context.GetEntityManagerChecked();
-		
 		const auto& ActorSystem = Context.GetSubsystemChecked<URecallActorSubsystem>();
-		
-		const TConstArrayView<FRecallGridCursorOwnerFragment> CursorOwnerList = Context.GetFragmentView<FRecallGridCursorOwnerFragment>();
+
 		const TConstArrayView<FRecallGameplayTagFragment> GameplayTagList = Context.GetFragmentView<FRecallGameplayTagFragment>();
+		const TConstArrayView<FRecallActorRepresentationFragment> ActorList = Context.GetFragmentView<FRecallActorRepresentationFragment>();
 
 		for (int32 EntityIndex = 0; EntityIndex < Context.GetNumEntities(); EntityIndex++)
 		{
-			const FRecallGridCursorOwnerFragment& CursorOwnerFragment = CursorOwnerList[EntityIndex];
-
-			const TWeakObjectPtr<AActor> CursorActor = ActorSystem.GetActor(CursorOwnerFragment.CursorActorHandle);
-			if (!CursorActor.IsValid())
+			// The faction tags of the owner, added by FRecallGridCursorSpawnCommand. First returns an empty tag if there are none.
+			const FRecallGameplayTagFragment& GameplayTagFragment = GameplayTagList[EntityIndex];
+			const FGameplayTag FactionTag = Recall::GameplayTag::Utils::GetFactionTags(GameplayTagFragment.GameplayTagCountMap).First();
+			if (!FactionTag.IsValid())
 			{
 				continue;
 			}
 
-			CursorActor->SetActorHiddenInGame(CursorOwnerFragment.bHideCursor);
-
-			// Set owner faction on cursor actor if interface is implemented
-			if (CursorActor->GetClass()->ImplementsInterface(URecallGridCursorActorInterface::StaticClass()))
+			const FRecallActorRepresentationFragment& ActorFragment = ActorList[EntityIndex];
+			const TWeakObjectPtr<AActor> CursorActor = ActorSystem.GetActor(ActorFragment.ActorHandle);
+			if (CursorActor.IsValid() && CursorActor->GetClass()->ImplementsInterface(URecallGridCursorActorInterface::StaticClass()))
 			{
-				const FGameplayTag FactionTag = GetFactionTag(GameplayTagList, EntityIndex);
-				if (FactionTag.IsValid())
-				{
-					IRecallGridCursorActorInterface::Execute_SetOwnerFaction(CursorActor.Get(), FactionTag);
-				}
+				IRecallGridCursorActorInterface::Execute_SetOwnerFaction(CursorActor.Get(), FactionTag);
 			}
-
-			const FVector GridCursorPosition = GetGridCursorPosition(Context, CursorOwnerFragment);
-
-			// Offset to avoid Z fighting between cursors.
-			const FVector CursorOffset = FVector::UpVector * ZOffset++;
-
-			CursorActor->SetActorLocation(GridCursorPosition + CursorOffset);
 		}
 	});
 }

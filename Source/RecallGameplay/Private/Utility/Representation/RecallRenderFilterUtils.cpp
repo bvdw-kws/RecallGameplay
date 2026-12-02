@@ -25,6 +25,12 @@ void FRecallCameraRenderFilter::AddCamera(const FVector& CameraPosition, const F
 	RenderBox.HysteresisBox = FBox(CameraPosition - HysteresisExtent, CameraPosition + HysteresisExtent);
 }
 
+void FRecallCameraRenderFilter::Reset()
+{
+	RenderBoxes.Reset();
+	bRenderEverything = false;
+}
+
 bool FRecallCameraRenderFilter::IsVisible(const FVector& Position, const bool bWasVisible) const
 {
 	if (bRenderEverything)

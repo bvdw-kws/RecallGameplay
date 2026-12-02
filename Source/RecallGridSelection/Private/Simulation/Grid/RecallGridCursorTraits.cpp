@@ -23,6 +23,16 @@ void URecallGridCursorTrait::BuildTemplate(FMassEntityTemplateBuildContext& Buil
 }
 
 //----------------------------------------------------------------------//
+// URecallGridCursorEntityTrait
+//----------------------------------------------------------------------//
+void URecallGridCursorEntityTrait::BuildTemplate(FMassEntityTemplateBuildContext& BuildContext, const UWorld& World) const
+{
+	BuildContext.RequireFragment<FRecallTransformFragment>();
+
+	BuildContext.AddFragment<FRecallGridCursorFragment>();
+}
+
+//----------------------------------------------------------------------//
 // URecallGridCursorOwnerTrait
 //----------------------------------------------------------------------//
 void URecallGridCursorOwnerTrait::BuildTemplate(FMassEntityTemplateBuildContext& BuildContext, const UWorld& World) const
@@ -35,7 +45,7 @@ void URecallGridCursorOwnerTrait::BuildTemplate(FMassEntityTemplateBuildContext&
 	
 	FRecallGridCursorOwnerConstSharedFragment SharedFragment;
 	SharedFragment.GridSelectionEntityConfig = GridSelectionEntityConfig;
-	SharedFragment.CursorActorConfig = CursorActorConfig;
+	SharedFragment.CursorActorEntityConfig = CursorActorEntityConfig;
 
 	BuildContext.AddConstSharedFragment(EntityManager.GetOrCreateConstSharedFragment(SharedFragment));
 }

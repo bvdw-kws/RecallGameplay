@@ -20,6 +20,9 @@ struct RECALLGAMEPLAY_API FRecallCameraRenderFilter
 public:
 	void AddCamera(const FVector& CameraPosition, const FRecallPlayerCameraSettings& Settings);
 
+	/** Removes all the cameras, keeping the allocated memory so the filter can be reused every frame. */
+	void Reset();
+
 	/** @param bWasVisible Uses the bigger hysteresis box, to avoid flickering at the border. */
 	bool IsVisible(const FVector& Position, bool bWasVisible) const;
 
