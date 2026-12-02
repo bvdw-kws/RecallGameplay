@@ -33,6 +33,11 @@ public:
 	// used for the selection and does not change the grid definition.
 	RECALLGRIDSELECTION_API bool SetGridSize(int32 GridSizeX, int32 GridSizeY, const FName& GridName = NAME_None, int32 BorderSize = 0);
 
+	// Whether the cursor navigation continues on the opposite side of the grid. Saved with the grid for the rollback,
+	// and reset to false with the grid. Returns false when the grid is not registered.
+	RECALLGRIDSELECTION_API bool SetWrapNavigation(bool bWrapNavigation, const FName& GridName = NAME_None);
+	RECALLGRIDSELECTION_API bool IsWrapNavigation(const FName& GridName = NAME_None) const;
+
 	// Broadcast after a static grid is registered or resized so listeners can refresh dependent data.
 	FOnRecallGridActorRegistered OnGridActorRegistered;
 
@@ -54,7 +59,9 @@ public:
 	
 	// Grid coordinate conversion utilities
 	RECALLGRIDSELECTION_API FIntVector GetGridCoordinatesFromIndex(int32 CellIndex, const FName& GridName = NAME_None) const;
-	RECALLGRIDSELECTION_API int32 GetGridIndexFromCoordinatesWithOffset(int32 CellIndex, int32 OffsetX, int32 OffsetY, const FName& GridName = NAME_None) const;
+	// INDEX_NONE when the offset leaves the grid, unless bWrap is set: the offset then continues on the opposite side.
+	RECALLGRIDSELECTION_API int32 GetGridIndexFromCoordinatesWithOffset(int32 CellIndex, int32 OffsetX, int32 OffsetY,
+		bool bWrap = false, const FName& GridName = NAME_None) const;
 	
 	// Cursor navigation utility
 	RECALLGRIDSELECTION_API int32 GetNextCellTowardsTarget(int32 CurrentCellIndex, int32 TargetCellIndex, const FName& GridName = NAME_None) const;

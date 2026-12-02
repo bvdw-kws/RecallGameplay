@@ -124,6 +124,24 @@ bool URecallGridSelectionSubsystem::RemoveGrid(const FName& GridName)
 	return GridMap.Remove(GridName) > 0;
 }
 
+bool URecallGridSelectionSubsystem::SetWrapNavigation(bool bWrapNavigation, const FName& GridName)
+{
+	FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
+	if (!GridData)
+	{
+		return false;
+	}
+
+	GridData->bWrapNavigation = bWrapNavigation;
+	return true;
+}
+
+bool URecallGridSelectionSubsystem::IsWrapNavigation(const FName& GridName) const
+{
+	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
+	return GridData && GridData->bWrapNavigation;
+}
+
 bool URecallGridSelectionSubsystem::SetGridSize(int32 GridSizeX, int32 GridSizeY, const FName& GridName,
 	int32 BorderSize)
 {
@@ -390,7 +408,7 @@ FIntVector URecallGridSelectionSubsystem::GetGridCoordinatesFromIndex(int32 Cell
 }
 
 int32 URecallGridSelectionSubsystem::GetGridIndexFromCoordinatesWithOffset(int32 CellIndex, int32 OffsetX,
-	int32 OffsetY, const FName& GridName) const
+	int32 OffsetY, bool bWrap, const FName& GridName) const
 {
 	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
 	if (CellIndex < 0 || !GridData || CellIndex >= GridData->Definition.GridSizeX * GridData->Definition.GridSizeY)
@@ -398,9 +416,12 @@ int32 URecallGridSelectionSubsystem::GetGridIndexFromCoordinatesWithOffset(int32
 		return INDEX_NONE;
 	}
 
-	const int32 CurrentX = CellIndex % GridData->Definition.GridSizeX;
-	const int32 CurrentY = CellIndex / GridData->Definition.GridSizeX;
-	return GridData->Definition.GetGridCellIndex(CurrentX + OffsetX, CurrentY + OffsetY);
+	const FRecallGridDefinition& Definition = GridData->Definition;
+	const int32 CurrentX = CellIndex % Definition.GridSizeX;
+	const int32 CurrentY = CellIndex / Definition.GridSizeX;
+	return bWrap
+		? Definition.GetWrappedGridCellIndex(CurrentX + OffsetX, CurrentY + OffsetY)
+		: Definition.GetGridCellIndex(CurrentX + OffsetX, CurrentY + OffsetY);
 }
 
 int32 URecallGridSelectionSubsystem::GetNextCellTowardsTarget(int32 CurrentCellIndex, int32 TargetCellIndex,
@@ -435,5 +456,6 @@ int32 URecallGridSelectionSubsystem::GetNextCellTowardsTarget(int32 CurrentCellI
 		OffsetY = (Direction.Y > 0) ? 1 : -1;
 	}
 
-	return GetGridIndexFromCoordinatesWithOffset(CurrentCellIndex, OffsetX, OffsetY, GridName);
+	// Moves towards a cell of the grid, so it never has to wrap.
+	return GetGridIndexFromCoordinatesWithOffset(CurrentCellIndex, OffsetX, OffsetY, false, GridName);
 }

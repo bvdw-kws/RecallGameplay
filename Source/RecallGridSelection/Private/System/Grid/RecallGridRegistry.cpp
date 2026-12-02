@@ -107,6 +107,18 @@ int32 FRecallGridDefinition::GetGridCellIndex(int32 PosX, int32 PosY) const
 	return GridSizeX * PosY + PosX;
 }
 
+int32 FRecallGridDefinition::GetWrappedGridCellIndex(int32 PosX, int32 PosY) const
+{
+	if (GridSizeX <= 0 || GridSizeY <= 0)
+	{
+		return INDEX_NONE;
+	}
+
+	const int32 WrappedX = ((PosX % GridSizeX) + GridSizeX) % GridSizeX;
+	const int32 WrappedY = ((PosY % GridSizeY) + GridSizeY) % GridSizeY;
+	return GetGridCellIndex(WrappedX, WrappedY);
+}
+
 int32 FRecallGridDefinition::GetGridCellIndexFromWorldPosition(const FVector& WorldPosition) const
 {
 	if (!IsValid())

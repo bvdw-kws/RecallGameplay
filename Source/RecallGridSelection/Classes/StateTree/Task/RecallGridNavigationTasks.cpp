@@ -33,11 +33,12 @@ EStateTreeRunStatus FRecallGridCellOffsetTask::EnterState(FStateTreeExecutionCon
 		return EStateTreeRunStatus::Failed;
 	}
 
-	// Use the grid subsystem to calculate the offset cell index
+	// Use the grid subsystem to calculate the offset cell index. It wraps around the grid when the grid allows it.
 	const int32 OutputCellIndex = GridSelectionSystem.GetGridIndexFromCoordinatesWithOffset(
-		InstanceData.GridCellIndex, 
-		InstanceData.OffsetX, 
-		InstanceData.OffsetY
+		InstanceData.GridCellIndex,
+		InstanceData.OffsetX,
+		InstanceData.OffsetY,
+		GridSelectionSystem.IsWrapNavigation()
 	);
 	
 	// Check if the calculated output cell index is valid

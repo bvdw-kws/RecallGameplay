@@ -69,6 +69,8 @@ struct RECALLGRIDSELECTION_API FRecallGridDefinition
 	static FRecallGridDefinition FromGridActor(const ARecallGridActor& GridActor);
 	bool IsValid() const;
 	int32 GetGridCellIndex(int32 PosX, int32 PosY) const;
+	/** Same as GetGridCellIndex, but the coordinates outside of the grid continue on the opposite side. */
+	int32 GetWrappedGridCellIndex(int32 PosX, int32 PosY) const;
 	int32 GetGridCellIndexFromWorldPosition(const FVector& WorldPosition) const;
 	int32 GetGridCenterCellIndex() const;
 	FVector GetGridPosition(int32 CellIndex) const;
@@ -85,6 +87,10 @@ struct RECALLGRIDSELECTION_API FRecallGridRuntimeData
 
 	UPROPERTY()
 	FRecallGridRegistry Registry;
+
+	/** Whether the navigation from a cell to its neighbors continues on the opposite side of the grid. */
+	UPROPERTY()
+	bool bWrapNavigation = false;
 };
 
 /** Snapshot payload for the runtime grid map. */
