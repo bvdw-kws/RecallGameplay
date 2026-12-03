@@ -3,6 +3,7 @@
 
 #include "System/RecallGameplayCueSubsystem.h"
 
+#include "AbilitySystemGlobals.h"
 #include "GameplayCueFunctionLibrary.h"
 #include "GameplayEffectTypes.h"
 #include "Engine/World.h"
@@ -48,6 +49,11 @@ void URecallGameplayCueSubsystem::Initialize(FSubsystemCollectionBase& Collectio
 
 	ActorSubsystem = UWorld::GetSubsystem<URecallActorSubsystem>(GetWorld());
 	RepresentationEventSubsystem = UWorld::GetSubsystem<URecallRepresentationEventSubsystem>(GetWorld());
+
+	// GAS creates its globals lazily, and creating the cue manager starts the async load of every GameplayCueNotify
+	// class under GameplayCueNotifyPaths. Force it here so cue classes are loaded before the first cue, instead of
+	// that cue being deferred until its class finishes loading. No-op once initialized.
+	UAbilitySystemGlobals::Get();
 }
 
 void URecallGameplayCueSubsystem::Deinitialize()
@@ -177,8 +183,9 @@ void URecallGameplayCueSubsystem::ExecuteCue(const FRecallActorHandle& TargetAct
 		}
 
 		const TWeakObjectPtr<AActor> TargetActor = ActorSystem->GetActor<AActor>(TargetActorHandle);
-		if (!ensureMsgf(TargetActor.IsValid(), TEXT("%hs Target actor is not valid for %s"), __FUNCTION__, *CueTag.ToString()))
+		if (!TargetActor.IsValid())
 		{
+			UE_LOG(LogRecallGameplayCue, Warning, TEXT("%hs Target actor is not valid for %s"), __FUNCTION__, *CueTag.ToString());
 			return;
 		}
 
