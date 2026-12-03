@@ -17,6 +17,7 @@
  * Runs in the simulation so the result is deterministic and safe with rollback.
  *
  * A cullable entity is considered rendered when:
+ *  - it has FRecallNeverCulledTag, or
  *  - any view camera (camera of a controller with FRecallViewControllerTag) has its render filter Off, or
  *  - it is inside the render box of the camera of any view controller, or
  *  - it has attached actors.

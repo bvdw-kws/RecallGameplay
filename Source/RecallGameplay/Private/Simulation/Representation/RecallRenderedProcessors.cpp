@@ -107,6 +107,7 @@ void URecallRenderedTagProcessor::Execute(FMassEntityManager& EntityManager, FMa
 		{
 			const TConstArrayView<FRecallTransformFragment> TransformList = Context.GetFragmentView<FRecallTransformFragment>();
 			const TConstArrayView<FRecallActorRepresentationFragment> ActorList = Context.GetFragmentView<FRecallActorRepresentationFragment>();
+			const bool bNeverCulled = Context.DoesArchetypeHaveTag<FRecallNeverCulledTag>();
 
 			for (int32 EntityIndex = 0; EntityIndex < Context.GetNumEntities(); EntityIndex++)
 			{
@@ -116,7 +117,7 @@ void URecallRenderedTagProcessor::Execute(FMassEntityManager& EntityManager, FMa
 				// Attached actors would be left behind if we released the parent actor.
 				const bool bHasAttachments = !ActorFragment.AttachmentActorHandles.IsEmpty();
 
-				const bool bShouldBeRendered = bHasAttachments ||
+				const bool bShouldBeRendered = bNeverCulled || bHasAttachments ||
 					RenderFilter.IsVisible(TransformFragment.Position, bCurrentlyRendered);
 
 				if (bShouldBeRendered == bCurrentlyRendered)
