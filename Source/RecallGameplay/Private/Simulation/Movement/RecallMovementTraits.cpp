@@ -12,6 +12,19 @@
 #include "Simulation/Physics/RecallPhysicsBodyFragment.h"
 #include "Simulation/Transform/RecallTransformFragments.h"
 
+void URecallMovementTrait::PostLoad()
+{
+	Super::PostLoad();
+
+#if WITH_EDITOR
+	if (MovementSettings.Reload())
+	{
+		// Flag the asset so the migrated data gets resaved.
+		MarkPackageDirty();
+	}
+#endif // WITH_EDITOR
+}
+
 void URecallMovementTrait::BuildTemplate(FMassEntityTemplateBuildContext& BuildContext, const UWorld& World) const
 {
 	FMassEntityManager& EntityManager = UE::Mass::Utils::GetEntityManagerChecked(World);

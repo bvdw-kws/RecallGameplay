@@ -14,6 +14,20 @@ UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Grounded, 						"State.Grounded",						"Tag
 
 UE_DEFINE_GAMEPLAY_TAG_COMMENT(Attribute_MovementSpeedModifier,		"Attribute.MovementSpeedModifier",		"Modify movement speed");
 
+bool FRecallMovementSettings::Reload()
+{
+	bool bChanged = false;
+#if WITH_EDITOR
+	if (Speed_DEPRECATED > UE_SMALL_NUMBER)
+	{
+		MovementSpeed = FVariableCollectionFloat(Speed_DEPRECATED);
+		Speed_DEPRECATED = 0.0f;
+		bChanged = true;
+	}
+#endif // WITH_EDITOR
+	return bChanged;
+}
+
 float FRecallMovementSettings::GetAcceleration() const
 {
 	return Recall::Math::Utils::UnitsPerSecondToPerFrame(Acceleration);
@@ -26,10 +40,10 @@ float FRecallMovementSettings::GetDeceleration() const
 
 float FRecallMovementSettings::GetSpeed() const
 {
-	return Recall::Math::Utils::UnitsPerSecondToPerFrame(Speed);
+	return Recall::Math::Utils::UnitsPerSecondToPerFrame(MovementSpeed.GetValue());
 }
 
 float FRecallMovementSettings::GetSpeedCentimetersPerSecond() const
 {
-	return Speed;
+	return MovementSpeed.GetValue();
 }

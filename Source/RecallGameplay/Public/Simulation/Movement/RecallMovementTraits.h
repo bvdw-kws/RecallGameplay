@@ -18,6 +18,7 @@ class URecallMovementTrait : public UMassEntityTraitBase
 	GENERATED_BODY()
 
 public:
+	virtual void PostLoad() override;
 	virtual void BuildTemplate(FMassEntityTemplateBuildContext& BuildContext, const UWorld& World) const override;
 
 protected:
