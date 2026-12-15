@@ -61,7 +61,10 @@ void URecallMovementProcessor::Execute(FMassEntityManager& EntityManager, FMassE
 {
 	QUICK_SCOPE_CYCLE_COUNTER(Recall_Movement_Execute);
 
-	EntityQuery.ForEachEntityChunk(Context, [](FMassExecutionContext& Context)
+	TRACE_CPUPROFILER_EVENT_SCOPE(URecallMovementProcessor::Execute);
+
+	// Parallel over chunks, serial inside a chunk (movement utils only touch the entity's own data, see RecallMovementUtils.h).
+	EntityQuery.ParallelForEachEntityChunk(Context, [](FMassExecutionContext& Context)
 	{
 		URecallPhysicsSubsystem& PhysicsSystem = Context.GetMutableSubsystemChecked<URecallPhysicsSubsystem>();
 
@@ -75,13 +78,13 @@ void URecallMovementProcessor::Execute(FMassEntityManager& EntityManager, FMassE
 		const TConstArrayView<FRecallControllerFragment> ControllerList = Context.GetFragmentView<FRecallControllerFragment>();
 		const TConstArrayView<FJPRPhysicsCharacterFragment> CharacterList = Context.GetFragmentView<FJPRPhysicsCharacterFragment>();
 
-		ParallelFor(Context.GetNumEntities(), [&](int32 EntityIndex)
+		for (int32 EntityIndex = 0; EntityIndex < Context.GetNumEntities(); EntityIndex++)
 		{
 			const FRecallPhysicsBodyFragment& BodyFragment = BodyList[EntityIndex];
 			const FRecallPhysicsBodyView PhysicsBody = PhysicsSystem.GetMutableBody(BodyFragment.BodyHandle);
 			if (!ensure(PhysicsBody.IsValid()) || !PhysicsBody.IsEnabled())
 			{
-				return;
+				continue;
 			}
 		
 			FRecallMovementFragment& MovementFragment = MovementList[EntityIndex];
@@ -97,9 +100,14 @@ void URecallMovementProcessor::Execute(FMassEntityManager& EntityManager, FMassE
 			
 			Recall::Movement::Utils::HandleMovement(MovementContext);
 			Recall::Movement::Utils::HandleJump(MovementContext);
-		});
+		}
+	});
 
 #if RECALL_DESYNC_LOG
+	// Serial pass so the log order stays deterministic.
+	EntityQuery.ForEachEntityChunk(Context, [](FMassExecutionContext& Context)
+	{
+		const TConstArrayView<FRecallMovementFragment> MovementList = Context.GetFragmentView<FRecallMovementFragment>();
 		const FMassEntityManager& EntityManager = Context.GetEntityManagerChecked();
 		for (int32 EntityIndex = 0; Recall::Desync::IsVerboseEntityLogEnabled() && EntityIndex < Context.GetNumEntities(); EntityIndex++)
 		{
@@ -112,6 +120,6 @@ void URecallMovementProcessor::Execute(FMassEntityManager& EntityManager, FMassE
 				FString::Printf(TEXT("%s, MovementDirection: %s, AbsoluteIndex: %d, ChunkIndex: %d"),
 				*Entity.DebugGetDescription(), *MovementFragment.MovementDirection.ToString(), AbsoluteIndex, ChunkIndex));
 		}
-#endif // RECALL_DESYNC_LOG
 	});
+#endif // RECALL_DESYNC_LOG
 }
