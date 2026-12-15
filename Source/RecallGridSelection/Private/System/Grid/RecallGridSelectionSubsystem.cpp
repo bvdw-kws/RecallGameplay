@@ -176,28 +176,27 @@ bool URecallGridSelectionSubsystem::SetGridSize(int32 GridSizeX, int32 GridSizeY
 	return true;
 }
 
-const FRecallGridRuntimeData* URecallGridSelectionSubsystem::FindRegisteredGrid(const FName& GridName,
-	const ANSICHAR* Caller) const
+const FRecallGridRuntimeData* URecallGridSelectionSubsystem::FindRegisteredGrid(const FName& GridName) const
 {
 	return GridMap.Find(GridName);
 }
 
 int32 URecallGridSelectionSubsystem::GetDefaultGridCellIndex(const FName& GridName) const
 {
-	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName);
 	return GridData ? GridData->Definition.GetGridCenterCellIndex() : INDEX_NONE;
 }
 
 int32 URecallGridSelectionSubsystem::GetGridCellIndex(const FIntVector& Coordinates, const FName& GridName) const
 {
-	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName);
 	return GridData ? GridData->Definition.GetGridCellIndex(Coordinates.X, Coordinates.Y) : INDEX_NONE;
 }
 
 int32 URecallGridSelectionSubsystem::GetGridCellIndexFromPosition(const FVector& WorldPosition,
 	const FName& GridName) const
 {
-	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName);
 	return GridData ? GridData->Definition.GetGridCellIndexFromWorldPosition(WorldPosition) : INDEX_NONE;
 }
 
@@ -221,7 +220,7 @@ FMassEntityHandle URecallGridSelectionSubsystem::GetGridCellEntity(int32 CellInd
 
 FVector URecallGridSelectionSubsystem::GetGridCellPosition(int32 CellIndex, const FName& GridName) const
 {
-	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName);
 	return GridData ? GridData->Definition.GetGridPosition(CellIndex) : FVector::ZeroVector;
 }
 
@@ -290,25 +289,25 @@ int32 URecallGridSelectionSubsystem::GetCellReservationNumber(int32 CellIndex, c
 
 int32 URecallGridSelectionSubsystem::GetGridSizeX(const FName& GridName) const
 {
-	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName);
 	return GridData ? GridData->Definition.GridSizeX : 0;
 }
 
 int32 URecallGridSelectionSubsystem::GetGridSizeY(const FName& GridName) const
 {
-	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName);
 	return GridData ? GridData->Definition.GridSizeY : 0;
 }
 
 float URecallGridSelectionSubsystem::GetGridCellSize(const FName& GridName) const
 {
-	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName);
 	return GridData ? GridData->Definition.CellSize : 0.0f;
 }
 
 FVector URecallGridSelectionSubsystem::GetGridOrigin(const FName& GridName) const
 {
-	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName);
 	return GridData ? GridData->Definition.GridTransform.GetLocation() : FVector::ZeroVector;
 }
 
@@ -317,7 +316,7 @@ void URecallGridSelectionSubsystem::GetEmptyCellIndices(TArray<int32>& OutEmptyC
 {
 	OutEmptyCellIndices.Reset();
 
-	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName, __FUNCTION__);
+	const FRecallGridRuntimeData* GridData = FindRegisteredGrid(GridName);
 	if (!GridData)
 	{
 		return;
