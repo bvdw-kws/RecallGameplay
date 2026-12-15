@@ -9,6 +9,7 @@
 #include "MassObserverProcessor.h"
 
 #include "MassEntityQuery.h"
+#include "Utility/Representation/RecallViewCameraUtils.h"
 
 #include "RecallRenderedProcessors.generated.h"
 
@@ -37,11 +38,8 @@ protected:
 	virtual void Execute(FMassEntityManager& EntityManager, FMassExecutionContext& Context) override final;
 
 private:
-	/** Controllers that are a view, they give us the cameras to render around. */
-	FMassEntityQuery ViewControllerQuery;
-
-	/** Cameras, filtered to the ones of the view controllers. */
-	FMassEntityQuery CameraQuery;
+	/** Cameras of the view controllers, to render around. */
+	FRecallViewCameraQueries ViewCameraQueries;
 
 	/** Entities that are currently not rendered. */
 	FMassEntityQuery NotRenderedQuery;

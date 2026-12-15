@@ -22,8 +22,7 @@
 // URecallRenderedTagProcessor
 //----------------------------------------------------------------------//
 URecallRenderedTagProcessor::URecallRenderedTagProcessor()
-	: ViewControllerQuery(*this)
-	, CameraQuery(*this)
+	: ViewCameraQueries(*this)
 	, NotRenderedQuery(*this)
 	, RenderedQuery(*this)
 {
@@ -40,12 +39,7 @@ void URecallRenderedTagProcessor::InitializeInternal(UObject& Owner, const TShar
 
 void URecallRenderedTagProcessor::ConfigureQueries(const TSharedRef<FMassEntityManager>& EntityManager)
 {
-	ViewControllerQuery.AddRequirement<FRecallControllerFragment>(EMassFragmentAccess::ReadOnly);
-	ViewControllerQuery.AddTagRequirement<FRecallViewControllerTag>(EMassFragmentPresence::All);
-
-	CameraQuery.AddRequirement<FRecallTransformFragment>(EMassFragmentAccess::ReadOnly);
-	CameraQuery.AddRequirement<FRecallPlayerCameraFragment>(EMassFragmentAccess::ReadOnly);
-	CameraQuery.AddConstSharedRequirement<FRecallPlayerCameraSharedFragment>();
+	ViewCameraQueries.ConfigureQueries();
 
 	NotRenderedQuery.AddRequirement<FRecallTransformFragment>(EMassFragmentAccess::ReadOnly);
 	NotRenderedQuery.AddRequirement<FRecallActorRepresentationFragment>(EMassFragmentAccess::ReadOnly);
@@ -62,42 +56,9 @@ void URecallRenderedTagProcessor::Execute(FMassEntityManager& EntityManager, FMa
 {
 	QUICK_SCOPE_CYCLE_COUNTER(Recall_Rendered_Tag);
 
-	// Cameras of the controllers that are a view.
-	TSet<FMassEntityHandle> ViewCameraEntities;
-
-	ViewControllerQuery.ForEachEntityChunk(Context, [&ViewCameraEntities](FMassExecutionContext& Context)
-	{
-		const TConstArrayView<FRecallControllerFragment> ControllerList = Context.GetFragmentView<FRecallControllerFragment>();
-
-		for (int32 EntityIndex = 0; EntityIndex < Context.GetNumEntities(); EntityIndex++)
-		{
-			const FRecallControllerFragment& ControllerFragment = ControllerList[EntityIndex];
-			if (ControllerFragment.CameraEntity.IsSet())
-			{
-				ViewCameraEntities.Add(ControllerFragment.CameraEntity);
-			}
-		}
-	});
-
 	// Collect the area rendered by each view camera.
 	FRecallCameraRenderFilter RenderFilter;
-
-	CameraQuery.ForEachEntityChunk(Context, [&ViewCameraEntities, &RenderFilter](FMassExecutionContext& Context)
-	{
-		const FRecallPlayerCameraSharedFragment& CameraSharedFragment = Context.GetConstSharedFragment<FRecallPlayerCameraSharedFragment>();
-		const TConstArrayView<FRecallTransformFragment> TransformList = Context.GetFragmentView<FRecallTransformFragment>();
-
-		for (int32 EntityIndex = 0; EntityIndex < Context.GetNumEntities(); EntityIndex++)
-		{
-			if (!ViewCameraEntities.Contains(Context.GetEntity(EntityIndex)))
-			{
-				continue;
-			}
-
-			const FRecallTransformFragment& TransformFragment = TransformList[EntityIndex];
-			RenderFilter.AddCamera(TransformFragment.Position, CameraSharedFragment.Settings);
-		}
-	});
+	ViewCameraQueries.AddViewCameras(Context, RenderFilter);
 
 	// Without any view camera nothing is rendered, unless one of them is unfiltered (everything is rendered).
 

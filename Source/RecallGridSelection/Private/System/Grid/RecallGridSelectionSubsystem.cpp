@@ -179,9 +179,7 @@ bool URecallGridSelectionSubsystem::SetGridSize(int32 GridSizeX, int32 GridSizeY
 const FRecallGridRuntimeData* URecallGridSelectionSubsystem::FindRegisteredGrid(const FName& GridName,
 	const ANSICHAR* Caller) const
 {
-	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
-	ensureMsgf(GridData, TEXT("%hs Grid is not registered with GridName: %s"), Caller, *GridName.ToString());
-	return GridData;
+	return GridMap.Find(GridName);
 }
 
 int32 URecallGridSelectionSubsystem::GetDefaultGridCellIndex(const FName& GridName) const
