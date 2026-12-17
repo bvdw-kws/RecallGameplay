@@ -9,6 +9,7 @@
 
 #include "MassEntityTemplateRegistry.h"
 #include "Simulation/Controller/RecallControllerFragments.h"
+#include "Simulation/Controller/RecallControllerOwnedFragments.h"
 #include "Simulation/Grid/RecallGridCursorFragments.h"
 #include "Simulation/Transform/RecallTransformFragments.h"
 
@@ -20,6 +21,7 @@ void URecallGridCursorTrait::BuildTemplate(FMassEntityTemplateBuildContext& Buil
 	BuildContext.RequireFragment<FRecallTransformFragment>();
 	
 	BuildContext.AddFragment<FRecallGridSelectionFragment>();
+	BuildContext.AddFragment<FRecallControllerOwnedFragment>();
 }
 
 //----------------------------------------------------------------------//
@@ -30,6 +32,7 @@ void URecallGridCursorEntityTrait::BuildTemplate(FMassEntityTemplateBuildContext
 	BuildContext.RequireFragment<FRecallTransformFragment>();
 
 	BuildContext.AddFragment<FRecallGridCursorFragment>();
+	BuildContext.AddFragment<FRecallControllerOwnedFragment>();
 }
 
 //----------------------------------------------------------------------//

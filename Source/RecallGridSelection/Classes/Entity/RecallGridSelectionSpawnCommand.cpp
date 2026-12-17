@@ -9,6 +9,8 @@
 
 #include "MassEntityManager.h"
 #include "MassEntityView.h"
+#include "Simulation/Controller/RecallControllerFragments.h"
+#include "Simulation/Controller/RecallControllerOwnedFragments.h"
 #include "Simulation/Grid/RecallGridCursorFragments.h"
 
 void FRecallGridSelectionSpawnCommand::OnSpawn(FMassEntityManager& System,
@@ -23,4 +25,9 @@ void FRecallGridSelectionSpawnCommand::OnSpawn(FMassEntityManager& System,
 	const FMassEntityView CursorOwnerView(System, SelectionOwnerEntity);
 	auto& CursorOwnerFragment = CursorOwnerView.GetFragmentData<FRecallGridCursorOwnerFragment>();
 	CursorOwnerFragment.GridSelectionEntity = Entities[0];
+
+	const FMassEntityView SelectionView(System, Entities[0]);
+	const auto& ControllerFragment = CursorOwnerView.GetFragmentData<FRecallControllerFragment>();
+	auto& ControllerOwnedFragment = SelectionView.GetFragmentData<FRecallControllerOwnedFragment>();
+	ControllerOwnedFragment.ControllerID = ControllerFragment.ControllerID;
 }

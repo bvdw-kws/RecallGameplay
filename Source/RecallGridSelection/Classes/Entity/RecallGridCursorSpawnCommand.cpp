@@ -9,6 +9,8 @@
 
 #include "MassEntityManager.h"
 #include "MassEntityView.h"
+#include "Simulation/Controller/RecallControllerFragments.h"
+#include "Simulation/Controller/RecallControllerOwnedFragments.h"
 #include "Simulation/GameplayTag/RecallGameplayTagFragments.h"
 #include "Simulation/Grid/RecallGridCursorFragments.h"
 #include "Utility/GameplayTag/RecallGameplayTagUtils.h"
@@ -34,6 +36,9 @@ void FRecallGridCursorSpawnCommand::OnSpawn(FMassEntityManager& System, const TA
 	CursorFragment->OwnerEntity = CursorOwnerEntity;
 
 	const FMassEntityView CursorOwnerView(System, CursorOwnerEntity);
+	const auto& ControllerFragment = CursorOwnerView.GetFragmentData<FRecallControllerFragment>();
+	auto& ControllerOwnedFragment = CursorView.GetFragmentData<FRecallControllerOwnedFragment>();
+	ControllerOwnedFragment.ControllerID = ControllerFragment.ControllerID;
 
 	// Same faction as the owner, so the cursor actor shows its color.
 	FRecallGameplayTagFragment* GameplayTagFragment = CursorView.GetFragmentDataPtr<FRecallGameplayTagFragment>();
