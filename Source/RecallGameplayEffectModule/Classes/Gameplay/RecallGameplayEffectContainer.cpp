@@ -10,6 +10,7 @@
 #include "MassEntityView.h"
 #include "RecallGameplayEffect.h"
 #include "RecallGameplayEffectContext.h"
+#include "Desync/RecallDesyncLog.h"
 #include "Mod/RecallModOperationFloat.h"
 #include "Engine/World.h"
 #include "MassEntityManager.h"
@@ -437,6 +438,10 @@ void FRecallGameplayEffectContainer::TickEffects(const FRecallGameplayEffectCont
 	{
 		if (TickEffect_Internal(DeltaTime, Source, It.Value()))
 		{
+#if RECALL_DESYNC_LOG
+			RECALL_DESYNC_LOG_STR(Context.EntityManager.GetWorld(), GameplayEffectExpired,
+				FString::Printf(TEXT("%s Effect: %s"), *OwnerEntity.DebugGetDescription(), *GetNameSafe(It.Value().EffectClass)));
+#endif // RECALL_DESYNC_LOG
 			RemoveEffect_Internal(Context, It.Value());
 			It.RemoveCurrent();
 		}

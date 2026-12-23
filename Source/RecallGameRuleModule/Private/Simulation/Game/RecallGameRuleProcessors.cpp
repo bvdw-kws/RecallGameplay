@@ -12,6 +12,8 @@
 #include "Entity/RecallGameRuleSpawnCommand.h"
 #include "Game/RecallGameRuleReactInterface.h"
 #include "MassExecutionContext.h"
+#include "Simulation/Game/RecallGameRuleProcessorGroupTypes.h"
+#include "Simulation/Player/RecallPlayerProcessorGroupTypes.h"
 #include "System/Entity/RecallEntityAsyncSpawnSubsystem.h"
 #include "System/Game/RecallGameRuleSubsystem.h"
 #include "System/Representation/RecallRepresentationEventSubsystem.h"
@@ -25,6 +27,10 @@ URecallGameRuleProcessor::URecallGameRuleProcessor()
 {
 	ExecutionFlags = static_cast<int32>(EProcessorExecutionFlags::All);
 	ProcessingPhase = EMassProcessingPhase::PrePhysics;
+	ExecutionOrder.ExecuteInGroup = Recall::Game::ProcessorGroupNames::GameRule;
+	// The player input is blocked by the match state. If the match started before the input is read, a player could act on
+	// the start frame, before the FrameEnd game rules set up the board (a cell reserved for a device blocks the board layout).
+	ExecutionOrder.ExecuteAfter.Add(Recall::Player::ProcessorGroupNames::Input);
 }
 
 void URecallGameRuleProcessor::InitializeInternal(UObject& Owner, const TSharedRef<FMassEntityManager>& InEntityManager)

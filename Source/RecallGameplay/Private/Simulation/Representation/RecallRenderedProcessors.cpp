@@ -13,6 +13,7 @@
 #include "Simulation/Player/Camera/RecallPlayerCameraFragments.h"
 #include "Simulation/Player/Camera/RecallPlayerCameraProcessorGroupTypes.h"
 #include "Simulation/Representation/RecallActorRepresentationFragments.h"
+#include "Simulation/Representation/RecallRenderedProcessorGroupTypes.h"
 #include "Simulation/Transform/RecallTransformFragments.h"
 #include "System/Actor/RecallActorSubsystem.h"
 #include "System/Representation/RecallActorInterpolationSubsystem.h"
@@ -30,6 +31,7 @@ URecallRenderedTagProcessor::URecallRenderedTagProcessor()
 	ProcessingPhase = EMassProcessingPhase::FrameEnd;
 	// The camera transform is final once the follow processor is done.
 	ExecutionOrder.ExecuteAfter.Add(Recall::Camera::ProcessorGroupNames::Follow);
+	ExecutionOrder.ExecuteInGroup = Recall::Representation::ProcessorGroupNames::RenderedTag;
 }
 
 void URecallRenderedTagProcessor::InitializeInternal(UObject& Owner, const TSharedRef<FMassEntityManager>& InEntityManager)

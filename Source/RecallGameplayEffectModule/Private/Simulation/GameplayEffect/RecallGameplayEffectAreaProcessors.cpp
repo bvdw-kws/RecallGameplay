@@ -10,7 +10,10 @@
 #include "MassEntityView.h"
 #include "MassExecutionContext.h"
 #include "Gameplay/RecallGameplayEffect.h"
+#include "Simulation/Attribute/RecallAttributeFragments.h"
 #include "Simulation/GameplayEffect/RecallGameplayEffectFragments.h"
+#include "Simulation/GameplayEffect/RecallGameplayEffectProcessorGroupTypes.h"
+#include "Simulation/GameplayTag/RecallGameplayTagFragments.h"
 #include "Simulation/Physics/RecallPhysicsSensorFragment.h"
 #include "Simulation/Physics/RecallPhysicsSignalTypes.h"
 
@@ -20,6 +23,7 @@
 URecallGameplayEffectAreaSignalProcessor::URecallGameplayEffectAreaSignalProcessor(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
+	ExecutionOrder.ExecuteBefore.Add(Recall::GameplayEffect::ProcessorGroupNames::GameplayEffectTick);
 }
 
 void URecallGameplayEffectAreaSignalProcessor::InitializeInternal(UObject& Owner, const TSharedRef<FMassEntityManager>& InEntityManager)
@@ -34,6 +38,10 @@ void URecallGameplayEffectAreaSignalProcessor::ConfigureQueries(const TSharedRef
 {
 	EntityQuery.AddRequirement<FRecallGameplayEffectAreaFragment>(EMassFragmentAccess::ReadWrite);
 	EntityQuery.AddRequirement<FRecallPhysicsSensorFragment>(EMassFragmentAccess::ReadOnly);
+	// Optional: not read on the area itself, but the effects of the overlapping entities are changed through entity views.
+	EntityQuery.AddRequirement<FRecallGameplayEffectFragment>(EMassFragmentAccess::ReadWrite, EMassFragmentPresence::Optional);
+	EntityQuery.AddRequirement<FRecallAttributeFragment>(EMassFragmentAccess::ReadWrite, EMassFragmentPresence::Optional);
+	EntityQuery.AddRequirement<FRecallGameplayTagFragment>(EMassFragmentAccess::ReadWrite, EMassFragmentPresence::Optional);
 }
 
 static void UpdateAreaGameplayEffects(const FMassExecutionContext& Context, const FMassEntityHandle& OwnerEntity,

@@ -9,7 +9,11 @@
 
 #include "Gameplay/RecallGameplayEffectContainer.h"
 #include "MassExecutionContext.h"
+#include "Simulation/Attribute/RecallAttributeFragments.h"
 #include "Simulation/GameplayEffect/RecallGameplayEffectFragments.h"
+#include "Simulation/GameplayEffect/RecallGameplayEffectProcessorGroupTypes.h"
+#include "Simulation/GameplayTag/RecallGameplayTagFragments.h"
+#include "Simulation/StateTree/RecallStateTreeProcessorGroupTypes.h"
 
 //----------------------------------------------------------------------//
 // URecallGameplayEffectInitializer
@@ -30,6 +34,9 @@ void URecallGameplayEffectInitializer::InitializeInternal(UObject& Owner, const 
 void URecallGameplayEffectInitializer::ConfigureQueries(const TSharedRef<FMassEntityManager>& EntityManager)
 {
 	EntityQuery.AddRequirement<FRecallGameplayEffectFragment>(EMassFragmentAccess::ReadWrite);
+	// Written through the effect container when an effect is added or removed.
+	EntityQuery.AddRequirement<FRecallAttributeFragment>(EMassFragmentAccess::ReadWrite, EMassFragmentPresence::Optional);
+	EntityQuery.AddRequirement<FRecallGameplayTagFragment>(EMassFragmentAccess::ReadWrite, EMassFragmentPresence::Optional);
 	EntityQuery.AddConstSharedRequirement<FRecallGameplayEffectConstSharedFragment>();
 }
 
@@ -63,6 +70,9 @@ URecallGameplayEffectTickProcessor::URecallGameplayEffectTickProcessor()
 {
 	ExecutionFlags = static_cast<int32>(EProcessorExecutionFlags::All);
 	ProcessingPhase = EMassProcessingPhase::PrePhysics;
+	ExecutionOrder.ExecuteInGroup = Recall::GameplayEffect::ProcessorGroupNames::GameplayEffectTick;
+	// State tree tasks add and remove effects.
+	ExecutionOrder.ExecuteAfter.Add(Recall::StateTree::ProcessorGroupNames::StateTreeUpdate);
 }
 
 void URecallGameplayEffectTickProcessor::InitializeInternal(UObject& Owner, const TSharedRef<FMassEntityManager>& InEntityManager)
@@ -73,6 +83,9 @@ void URecallGameplayEffectTickProcessor::InitializeInternal(UObject& Owner, cons
 void URecallGameplayEffectTickProcessor::ConfigureQueries(const TSharedRef<FMassEntityManager>& EntityManager)
 {
 	EntityQuery.AddRequirement<FRecallGameplayEffectFragment>(EMassFragmentAccess::ReadWrite);
+	// Written through the effect container when an effect is added or removed.
+	EntityQuery.AddRequirement<FRecallAttributeFragment>(EMassFragmentAccess::ReadWrite, EMassFragmentPresence::Optional);
+	EntityQuery.AddRequirement<FRecallGameplayTagFragment>(EMassFragmentAccess::ReadWrite, EMassFragmentPresence::Optional);
 }
 
 void URecallGameplayEffectTickProcessor::Execute(FMassEntityManager& EntityManager, FMassExecutionContext& Context)

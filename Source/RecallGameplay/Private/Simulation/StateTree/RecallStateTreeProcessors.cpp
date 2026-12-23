@@ -251,6 +251,7 @@ URecallStateTreeUpdateProcessor::URecallStateTreeUpdateProcessor(const FObjectIn
 	ExecutionOrder.ExecuteInGroup = Recall::StateTree::ProcessorGroupNames::StateTreeUpdate;
 	ExecutionOrder.ExecuteAfter.Add(Recall::Player::ProcessorGroupNames::Input);
 	ExecutionOrder.ExecuteBefore.Add(Recall::Entity::ProcessorGroupNames::AsyncSpawn);
+	ExecutionOrder.ExecuteAfter.Add(Recall::StateTree::ProcessorGroupNames::StateTreeStart);
 }
 
 struct FRecallStateTreeUpdateCacheManager

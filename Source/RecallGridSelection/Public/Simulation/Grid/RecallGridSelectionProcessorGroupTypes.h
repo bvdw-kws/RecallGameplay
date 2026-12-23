@@ -22,6 +22,9 @@ namespace Recall::GridSelection::ProcessorGroupNames
 
 	namespace FrameEnd
 	{
+		/** Updates the locations of the selection entities, before the cursors. */
+		const FName SelectionPosition = FName(TEXT("RecallGridSelectionPosition"));
+
 		/**
 		 * Group during which the cursor owners update their pointer position from the player input.
 		 * The cursor entities follow their owner after this group.

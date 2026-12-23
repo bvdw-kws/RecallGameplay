@@ -19,7 +19,9 @@
 #include "Simulation/GameplayTag/RecallGameplayTagFragments.h"
 #include "Simulation/Grid/RecallGridCursorFragments.h"
 #include "Simulation/Grid/RecallGridSelectionProcessorGroupTypes.h"
+#include "Simulation/Player/Camera/RecallPlayerCameraProcessorGroupTypes.h"
 #include "Simulation/Representation/RecallActorRepresentationFragments.h"
+#include "Simulation/Representation/RecallRenderedProcessorGroupTypes.h"
 #include "Simulation/StateTree/RecallStateTreeProcessorGroupTypes.h"
 #include "Simulation/Transform/RecallTransformFragments.h"
 #include "System/Actor/RecallActorSubsystem.h"
@@ -285,6 +287,9 @@ URecallGridSelectionPositionProcessor::URecallGridSelectionPositionProcessor()
 {
 	ExecutionFlags = static_cast<int32>(EProcessorExecutionFlags::All);
 	ProcessingPhase = EMassProcessingPhase::FrameEnd;
+	ExecutionOrder.ExecuteInGroup = Recall::GridSelection::ProcessorGroupNames::FrameEnd::SelectionPosition;
+	ExecutionOrder.ExecuteBefore.Add(Recall::GridSelection::ProcessorGroupNames::FrameEnd::CursorPosition);
+	ExecutionOrder.ExecuteBefore.Add(Recall::Representation::ProcessorGroupNames::RenderedTag);
 }
 
 void URecallGridSelectionPositionProcessor::InitializeInternal(UObject& Owner, const TSharedRef<FMassEntityManager>& InEntityManager)
@@ -435,6 +440,9 @@ URecallGridCursorEntityProcessor::URecallGridCursorEntityProcessor()
 	ExecutionFlags = static_cast<int32>(EProcessorExecutionFlags::All);
 	ProcessingPhase = EMassProcessingPhase::FrameEnd;
 	ExecutionOrder.ExecuteAfter.Add(Recall::GridSelection::ProcessorGroupNames::FrameEnd::CursorPosition);
+	ExecutionOrder.ExecuteAfter.Add(Recall::GridSelection::ProcessorGroupNames::FrameEnd::SelectionPosition);
+	ExecutionOrder.ExecuteBefore.Add(Recall::Camera::ProcessorGroupNames::Follow);
+	ExecutionOrder.ExecuteBefore.Add(Recall::Representation::ProcessorGroupNames::RenderedTag);
 }
 
 void URecallGridCursorEntityProcessor::InitializeInternal(UObject& Owner, const TSharedRef<FMassEntityManager>& InEntityManager)
