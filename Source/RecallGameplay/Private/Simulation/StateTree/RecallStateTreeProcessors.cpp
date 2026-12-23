@@ -158,6 +158,9 @@ URecallStateTreeStartProcessor::URecallStateTreeStartProcessor(const FObjectInit
 	: Super(ObjectInitializer)
 {
 	ExecutionOrder.ExecuteInGroup = Recall::StateTree::ProcessorGroupNames::StateTreeStart;
+	// Starting a state tree runs its first tasks: a processor that writes what the tasks read has to be ordered before this
+	// group (not only before StateTreeUpdate), Mass does not know what they read.
+	ExecutionOrder.ExecuteAfter.Add(Recall::Player::ProcessorGroupNames::Input);
 }
 
 struct FRecallStateTreeStartCacheManager
@@ -394,6 +397,9 @@ void URecallStateTreeUpdateProcessor::SignalEntities(FMassEntityManager& EntityM
 
 #if RECALL_DESYNC_LOG
 			RECALL_DESYNC_LOG_INT(StateTreeExecutionContext.GetWorld(), StateTreeEntity, Entity.SerialNumber);
+			RECALL_DESYNC_LOG_STR(StateTreeExecutionContext.GetWorld(), StateTreeSignals, FString::JoinBy(Signals, TEXT(", "),
+				[](const FName& Signal) { return Signal.ToString(); }));
+			RECALL_DESYNC_LOG_INT(StateTreeExecutionContext.GetWorld(), StateTreeSeed, StateTreeExecutionContext.GetRandomStream().GetCurrentSeed());
 
 #if WITH_STATETREE_DEBUG
 			RECALL_DESYNC_LOG_INT(StateTreeExecutionContext.GetWorld(), StateChangeCount, StateTreeExecutionContext.GetStateChangeCount());

@@ -185,7 +185,8 @@ void URecallGameplayCueSubsystem::ExecuteCue(const FRecallActorHandle& TargetAct
 		const TWeakObjectPtr<AActor> TargetActor = ActorSystem->GetActor<AActor>(TargetActorHandle);
 		if (!TargetActor.IsValid())
 		{
-			UE_LOG(LogRecallGameplayCue, Warning, TEXT("%hs Target actor is not valid for %s"), __FUNCTION__, *CueTag.ToString());
+			// The events are played once their frame is confirmed: the target can be destroyed in the meantime
+			UE_LOG(LogRecallGameplayCue, Verbose, TEXT("%hs Target actor is not valid for %s"), __FUNCTION__, *CueTag.ToString());
 			return;
 		}
 

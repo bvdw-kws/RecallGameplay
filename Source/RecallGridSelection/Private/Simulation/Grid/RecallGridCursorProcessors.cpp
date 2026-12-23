@@ -201,6 +201,7 @@ URecallGridCursorOwnerInputProcessor::URecallGridCursorOwnerInputProcessor()
 	ExecutionFlags = static_cast<int32>(EProcessorExecutionFlags::All);
 	ProcessingPhase = EMassProcessingPhase::PrePhysics;
 	ExecutionOrder.ExecuteInGroup = Recall::GridSelection::ProcessorGroupNames::PrePhysics::CursorInput;
+	ExecutionOrder.ExecuteBefore.Add(Recall::StateTree::ProcessorGroupNames::StateTreeStart);
 	ExecutionOrder.ExecuteBefore.Add(Recall::StateTree::ProcessorGroupNames::StateTreeUpdate);
 }
 
