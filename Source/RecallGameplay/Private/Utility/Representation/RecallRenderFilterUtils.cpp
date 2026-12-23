@@ -9,7 +9,8 @@
 
 #include "Simulation/Player/Camera/RecallPlayerCameraTypes.h"
 
-void FRecallCameraRenderFilter::AddCamera(const FVector& CameraPosition, const FRecallPlayerCameraSettings& Settings)
+void FRecallCameraRenderFilter::AddCamera(const FVector& CameraPosition, const FRecallPlayerCameraSettings& Settings,
+	const float RenderBoxScale/* = 1.0f */)
 {
 	if (Settings.RenderFilter == ERecallCameraRenderFilter::Off)
 	{
@@ -17,7 +18,7 @@ void FRecallCameraRenderFilter::AddCamera(const FVector& CameraPosition, const F
 		return;
 	}
 
-	const FVector Extent = Settings.RenderBoxExtent;
+	const FVector Extent = Settings.RenderBoxExtent * RenderBoxScale;
 	const FVector HysteresisExtent = Extent + FVector(Settings.RenderBoxHysteresis);
 
 	FCameraRenderBox& RenderBox = RenderBoxes.AddDefaulted_GetRef();

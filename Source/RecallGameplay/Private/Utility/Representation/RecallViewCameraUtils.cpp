@@ -51,6 +51,7 @@ void FRecallViewCameraQueries::AddViewCameras(FMassExecutionContext& Context, FR
 	{
 		const FRecallPlayerCameraSharedFragment& CameraSharedFragment = QueryContext.GetConstSharedFragment<FRecallPlayerCameraSharedFragment>();
 		const TConstArrayView<FRecallTransformFragment> TransformList = QueryContext.GetFragmentView<FRecallTransformFragment>();
+		const TConstArrayView<FRecallPlayerCameraFragment> CameraList = QueryContext.GetFragmentView<FRecallPlayerCameraFragment>();
 
 		for (int32 EntityIndex = 0; EntityIndex < QueryContext.GetNumEntities(); EntityIndex++)
 		{
@@ -60,7 +61,8 @@ void FRecallViewCameraQueries::AddViewCameras(FMassExecutionContext& Context, FR
 			}
 
 			const FRecallTransformFragment& TransformFragment = TransformList[EntityIndex];
-			RenderFilter.AddCamera(TransformFragment.Position, CameraSharedFragment.Settings);
+			const FRecallPlayerCameraFragment& CameraFragment = CameraList[EntityIndex];
+			RenderFilter.AddCamera(TransformFragment.Position, CameraSharedFragment.Settings, CameraFragment.RenderBoxScale);
 		}
 	});
 }

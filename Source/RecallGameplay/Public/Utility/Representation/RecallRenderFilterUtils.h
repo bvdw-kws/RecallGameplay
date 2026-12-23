@@ -18,7 +18,8 @@ struct FRecallPlayerCameraSettings;
 struct RECALLGAMEPLAY_API FRecallCameraRenderFilter
 {
 public:
-	void AddCamera(const FVector& CameraPosition, const FRecallPlayerCameraSettings& Settings);
+	/** @param RenderBoxScale Multiplies the extent of the render box, not its hysteresis margin. */
+	void AddCamera(const FVector& CameraPosition, const FRecallPlayerCameraSettings& Settings, float RenderBoxScale = 1.0f);
 
 	/** Removes all the cameras, keeping the allocated memory so the filter can be reused every frame. */
 	void Reset();
