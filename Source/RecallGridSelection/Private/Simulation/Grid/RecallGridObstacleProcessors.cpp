@@ -89,8 +89,13 @@ void URecallGridObstacleDeinitializer::Execute(FMassEntityManager& EntityManager
 
 		for (int32 EntityIndex = 0; EntityIndex < Context.GetNumEntities(); EntityIndex++)
 		{
-			const FRecallGridObstacleFragment& ObstacleFragment = ObstacleList[EntityIndex];			
-			GridSelectionSubsystem.UnregisterCell(ObstacleFragment.GridCellIndex);
+			const FRecallGridObstacleFragment& ObstacleFragment = ObstacleList[EntityIndex];
+			// Not when the cell belongs to another entity, or when the grid was reset
+			const FMassEntityHandle CellEntity = GridSelectionSubsystem.GetGridCellEntity(ObstacleFragment.GridCellIndex);
+			if (CellEntity.IsSet() && CellEntity == Context.GetEntity(EntityIndex))
+			{
+				GridSelectionSubsystem.UnregisterCell(ObstacleFragment.GridCellIndex);
+			}
 		}
 	});
 }

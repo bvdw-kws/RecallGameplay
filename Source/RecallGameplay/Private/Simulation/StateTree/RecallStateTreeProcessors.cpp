@@ -235,10 +235,12 @@ void URecallStateTreeStartProcessor::SignalEntities(FMassEntityManager& EntityMa
 
 	if (EntitiesToSignal.Num() > 0)
 	{
-		URecallSignalSubsystem& SignalSystem = Context.GetMutableSubsystemChecked<URecallSignalSubsystem>();
-		SignalSystem.SignalEntities(Recall::StateTree::Signals::StateTreeActivate, EntitiesToSignal);
-		
 		Context.Defer().PushCommand<FMassCommandAddTag<FRecallStateTreeRunningTag>>(EntitiesToSignal);
+
+		// Deferred to be raised after the tag is added: the update processor skips the entities without it, so an earlier
+		// signal would be lost and the state tree would never be updated.
+		URecallSignalSubsystem& SignalSystem = Context.GetMutableSubsystemChecked<URecallSignalSubsystem>();
+		SignalSystem.SignalEntitiesDeferred(Context, Recall::StateTree::Signals::StateTreeActivate, EntitiesToSignal);
 	}
 }
 

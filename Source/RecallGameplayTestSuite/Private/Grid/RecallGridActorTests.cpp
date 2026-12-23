@@ -545,7 +545,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRecallGridActorPerformanceTest, "Recall.GridAc
 
 bool FRecallGridActorPerformanceTest::RunTest(const FString& Parameters)
 {
-	constexpr double MaxDurationMs = 5.0;
+	// A tick stops after the fill time, only the last cell can exceed it
+	const double MaxDurationMs = GetDefault<ARecallGridTestActor>()->GetMaxFillTimeMs() + 5.0;
 	constexpr int32 BorderSize = 6;
 	constexpr int32 MaxCellCount = (70 + BorderSize * 2) * (70 + BorderSize * 2);
 

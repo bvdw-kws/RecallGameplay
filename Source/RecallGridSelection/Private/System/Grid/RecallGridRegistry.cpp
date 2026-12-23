@@ -33,7 +33,8 @@ void FRecallGridRegistry::RegisterCell(int32 CellIndex, const FMassEntityHandle&
 	
 	FRecallGridCellEntry& CellEntry = Cells.FindOrAdd(CellIndex);
 	if (!ensureMsgf(!CellEntry.Entity.IsSet(),
-		TEXT("%hs Cell is already registered"), __FUNCTION__))
+		TEXT("%hs Cell %d is already registered by entity %s, can't register entity %s (reservation %d)"), __FUNCTION__, CellIndex,
+		*CellEntry.Entity.DebugGetDescription(), *Entity.DebugGetDescription(), CellEntry.CellSerialNumber))
 	{
 		return;
 	}
