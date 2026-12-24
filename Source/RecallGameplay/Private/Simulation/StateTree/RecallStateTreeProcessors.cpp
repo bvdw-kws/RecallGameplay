@@ -23,7 +23,6 @@
 #include "Simulation/Transform/RecallTransformFragments.h"
 #include "StateTree/RecallStateTreeExecutionContext.h"
 #include "StateTree.h"
-#include "Simulation/Entity/RecallEntityProcessorGroupTypes.h"
 #include "Simulation/Physics/RecallPhysicsSignalTypes.h"
 #include "System/AI/RecallStateTreeSubsystem.h"
 #include "System/Random/RecallRandomNumberSubsystem.h"
@@ -255,7 +254,6 @@ URecallStateTreeUpdateProcessor::URecallStateTreeUpdateProcessor(const FObjectIn
 {
 	ExecutionOrder.ExecuteInGroup = Recall::StateTree::ProcessorGroupNames::StateTreeUpdate;
 	ExecutionOrder.ExecuteAfter.Add(Recall::Player::ProcessorGroupNames::Input);
-	ExecutionOrder.ExecuteBefore.Add(Recall::Entity::ProcessorGroupNames::AsyncSpawn);
 	ExecutionOrder.ExecuteAfter.Add(Recall::StateTree::ProcessorGroupNames::StateTreeStart);
 }
 
