@@ -273,7 +273,8 @@ bool URecallGridSelectionSubsystem::IsEmptyCell(int32 CellIndex, const FName& Gr
 	}
 
 	const FRecallGridRuntimeData* GridData = GridMap.Find(GridName);
-	return GridData && GridData->Registry.IsEmptyCell(CellIndex);
+	// A cell selected before the grid shrank can be outside of it
+	return GridData && GridData->Definition.IsValidCellIndex(CellIndex) && GridData->Registry.IsEmptyCell(CellIndex);
 }
 
 int32 URecallGridSelectionSubsystem::GetCellReservationNumber(int32 CellIndex, const FName& GridName) const

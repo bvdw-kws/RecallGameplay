@@ -451,6 +451,28 @@ bool FRecallGridActorSubsystemBorderTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRecallGridSubsystemShrinkTest, "Recall.GridActor.Shrink.RemovedCellsAreNotEmpty",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FRecallGridSubsystemShrinkTest::RunTest(const FString& Parameters)
+{
+	const FGridTestWorld TestWorld(FIntPoint(4, 4));
+	URecallGridSelectionSubsystem* GridSystem = UWorld::GetSubsystem<URecallGridSelectionSubsystem>(TestWorld.World);
+	if (!TestNotNull(TEXT("Grid subsystem"), GridSystem))
+	{
+		return false;
+	}
+
+	TestTrue(TEXT("The last cell is empty"), GridSystem->IsEmptyCell(15));
+	TestTrue(TEXT("The grid is resized"), GridSystem->SetGridSize(3, 3));
+	TestTrue(TEXT("The new last cell is empty"), GridSystem->IsEmptyCell(8));
+	TestFalse(TEXT("Nothing can be placed on a removed cell"), GridSystem->IsEmptyCell(15));
+
+	// The actor is resized by a game thread task.
+	FTaskGraphInterface::Get().ProcessThreadUntilIdle(ENamedThreads::GameThread);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRecallGridActorHoverTest, "Recall.GridActor.Hover.SelectsCells",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
